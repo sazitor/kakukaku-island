@@ -1,6 +1,6 @@
 // 地形・光・メッシュ
 export const W=128,H=60,SEA=20,C=16,N=W/C;
-export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26};
+export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42};
 // tex: [上,横,下] / hard: 素手で壊す秒数 / k: 形
 const def=(name,tex,hard,o={})=>({name,tex:Array.isArray(tex)?tex:[tex,tex,tex],hard,k:'cube',solid:true,op:16,glow:0,...o});
 export const BL=[];
@@ -11,9 +11,12 @@ BL[8]=def('木材',9,.8,{ax:1});BL[9]=def('石炭の石',10,1.4,{pick:1,drop:101
 BL[11]=def('クリスタルの石',12,2.2,{pick:3,drop:103,glow:5});BL[12]=def('たいまつ',13,.05,{k:'torch',solid:false,op:0,glow:14});
 BL[13]=def('爆弾',[15,14,15],.3);BL[14]=def('石レンガ',16,1.2,{pick:1});BL[15]=def('ガラス',17,.3,{op:0,k:'glass'});
 BL[16]=def('底の岩',18,1e9);BL[17]=def('雪',[19,20,3],.5,{sh:1});BL[18]=def('花',21,.02,{k:'cross',solid:false,op:0});
-BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('クリスタルランプ',23,.5,{glow:15});BL[22]=def('丸石',25,1.2,{pick:1});BL[23]=def('作業台',[26,27,9],.9,{ax:1});BL[24]=def('かまど',[3,28,3],1.4,{pick:1});BL[25]=def('砂利',29,.5,{sh:1});BL[26]=def('大爆弾',[31,30,31],.4);BL[21]=def('桃色の葉',24,.2,{op:1,k:'leaf',drop:0});
+BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('クリスタルランプ',23,.5,{glow:15});BL[22]=def('丸石',25,1.2,{pick:1});BL[23]=def('作業台',[26,27,9],.9,{ax:1});BL[24]=def('かまど',[3,28,3],1.4,{pick:1});BL[25]=def('砂利',29,.5,{sh:1});BL[26]=def('大爆弾',[31,30,31],.4);BL[27]=def('畑',[32,2,2],.5,{sh:1,drop:2});BL[28]=def('しめった畑',[33,2,2],.5,{sh:1,drop:2});BL[42]=def('干し草',[44,43,44],.4);BL[29]={...BL[0]};
+for(let i=0;i<12;i++)BL[30+i]=def(['小麦','ニンジン','ジャガイモ'][i>>2],i<4?34+i:i<11?38+(i&3):42,.02,{k:'crop',solid:false,op:0,drop:0});
+BL[21]=def('桃色の葉',24,.2,{op:1,k:'leaf',drop:0});
 
-export const V=new Uint8Array(W*W*H),Ls=new Uint8Array(W*W*H),Lb=new Uint8Array(W*W*H);
+export const thin=b=>{const k=BL[b].k;return k==='cross'||k==='torch'||k==='crop'};
+export const Wl=new Uint8Array(W*W*H),V=new Uint8Array(W*W*H),Ls=new Uint8Array(W*W*H),Lb=new Uint8Array(W*W*H);
 export const id=(x,y,z)=>(y*W+z)*W+x;
 export const inW=(x,y,z)=>x>=0&&z>=0&&y>=0&&x<W&&z<W&&y<H;
 export const St={stage:9,seed:7};
@@ -36,7 +39,7 @@ export function heightAt(x,z){
  const cen=sm(Math.min(1,Math.max(0,(Math.hypot(x-W/2,z-W/2-12)-9)/18)));
  return Math.min(H-9,Math.round(SEA-9+mask*(13+fbm(x*.04,z*.04,11)*4.5+mt*cen)))}
 export function generate(){
- V.fill(0);const s=St.stage,hs=new Int16Array(W*W);
+ V.fill(0);Wl.fill(0);const s=St.stage,hs=new Int16Array(W*W);
  for(let z=0;z<W;z++)for(let x=0;x<W;x++){
   const h=hs[z*W+x]=heightAt(x,z);
   for(let y=0;y<=Math.max(h,s>1?SEA:0);y++){let b;
@@ -78,6 +81,9 @@ export function relight(x0=0,x1=W-1,z0=0,z1=W-1){
  return dirty}
 export function touch(s,x,z){for(const i of[-1,1])for(const k of[-1,1]){const a=(x+i)>>4,b=(z+k)>>4;if(a>=0&&b>=0&&a<N&&b<N)s.add(b*N+a)}}
 
+// 水面の高さ：0=水源 1〜7=流れ 9=落ちている水
+export const wh=(x,y,z)=>{const l=inW(x,y,z)?Wl[id(x,y,z)]:0;return get(x,y+1,z)===5?1:l===0||l===9?.86:.86*(8-l)/8+.03};
+function wc(x,y,z){let s=0,n=0;for(let i=-1;i<1;i++)for(let k=-1;k<1;k++){const X=x+i,Z=z+k,b=get(X,y,Z);if(b===5){const h=wh(X,y,Z);if(h===1)return 1;const w=h>.85?10:1;s+=h*w;n+=w}else if(!BL[b].solid)n++}return n?s/n:.86}
 // ---- メッシュ
 const F=[[[1,0,0],[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],.84],[[-1,0,0],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],.74],
 [[0,1,0],[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],1],[[0,-1,0],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],.52],
@@ -90,15 +96,16 @@ const opaque=b=>BL[b].op>=16;
 const lt=(L,x,y,z)=>y>=H?(L===Ls?15:0):y<0?0:x<0||z<0||x>=W||z>=W?(L===Ls?15:0):L[id(x,y,z)];
 export function meshChunk(ci){const cx=ci%N*C,cz=(ci/N|0)*C,a=new Buf(),w=new Buf();
  for(let y=0;y<H;y++)for(let z=cz;z<cz+C;z++)for(let x=cx;x<cx+C;x++){const b=V[id(x,y,z)];if(!b)continue;const d=BL[b];
-  if(d.k==='cross'||d.k==='torch'){const s=lt(Ls,x,y,z),l=lt(Lb,x,y,z);
-   if(d.k==='cross'){const j=(h3(x,5,z)-.5)*.3,m=(h3(x,6,z)-.5)*.3;for(const[p,q]of[[[.1,.1],[.9,.9]],[[.9,.9],[.1,.1]],[[.1,.9],[.9,.1]],[[.9,.1],[.1,.9]]])
+  if(d.k==='cross'||d.k==='torch'||d.k==='crop'){const s=lt(Ls,x,y,z),l=lt(Lb,x,y,z);
+   if(d.k==='crop')for(const v of[.25,.75])for(const f of[0,1]){const A=f?[1,0]:[0,1],y0=y-.06;a.quad([[x+A[0],y0,z+v],[x+A[1],y0,z+v],[x+A[1],y0+1,z+v],[x+A[0],y0+1,z+v]],UV,d.tex[0],s,l,.96);a.quad([[x+v,y0,z+A[0]],[x+v,y0,z+A[1]],[x+v,y0+1,z+A[1]],[x+v,y0+1,z+A[0]]],UV,d.tex[0],s,l,.86)}
+   else if(d.k==='cross'){const j=(h3(x,5,z)-.5)*.3,m=(h3(x,6,z)-.5)*.3;for(const[p,q]of[[[.1,.1],[.9,.9]],[[.9,.9],[.1,.1]],[[.1,.9],[.9,.1]],[[.9,.1],[.1,.9]]])
      a.quad([[x+p[0]+j,y,z+p[1]+m],[x+q[0]+j,y,z+q[1]+m],[x+q[0]+j,y+.9,z+q[1]+m],[x+p[0]+j,y+.9,z+p[1]+m]],UV,d.tex[0],s,l,1)}
    else boxAt(a,x+.43,y,z+.43,.14,.66,.14,d.tex[0],s,l,[[.43,0],[.57,0],[.57,.66],[.43,.66]],[[.43,.52],[.57,.52],[.57,.66],[.43,.66]]);
    continue}
-  if(d.k==='water'){const top=get(x,y+1,z)!==5,h=top?.86:1;
+  if(d.k==='water'){const top=get(x,y+1,z)!==5,hc=top?[wc(x,y,z),wc(x+1,y,z),wc(x,y,z+1),wc(x+1,y,z+1)]:[1,1,1,1];
    for(let f=0;f<6;f++){const[n,cs]=F[f],o=get(x+n[0],y+n[1],z+n[2]);if(o===5||opaque(o)||(f===2&&!top))continue;
     if(f!==2&&(x+n[0]<0||z+n[2]<0||x+n[0]>=W||z+n[2]>=W))continue;
-    w.quad(cs.map(c=>[x+c[0],y+(c[1]?h:0),z+c[2]]),UV,5,lt(Ls,x,y+1,z),lt(Lb,x,y+1,z),f===2?1:.8)}continue}
+    w.quad(cs.map(c=>[x+c[0],y+(c[1]?hc[c[0]+c[2]*2]:0),z+c[2]]),UV,5,lt(Ls,x,y+1,z),lt(Lb,x,y+1,z),f===2?1:.8)}continue}
   for(let f=0;f<6;f++){const[n,cs,sh]=F[f],X=x+n[0],Y=y+n[1],Z=z+n[2];if(Y<0)continue;const o=get(X,Y,Z);if(opaque(o)||(o===b&&d.k!=='cube'))continue;
    const S=[],L=[],A=[];const ax=n[0]?0:n[1]?1:2,t1=(ax+1)%3,t2=(ax+2)%3;
    for(const c of cs){const e1=[0,0,0],e2=[0,0,0];e1[t1]=c[t1]?1:-1;e2[t2]=c[t2]?1:-1;
