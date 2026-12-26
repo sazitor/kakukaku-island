@@ -21,6 +21,7 @@
 - `world.js` 地形、光、メッシュ
 - `tex.js` ドット絵
 - `life.js` 流れる水、畑、作物
+- `fx.js` 爆発のエフェクト
 - `main.js` 操作、クラフト、敵、爆弾、食事
 
 3D表示に [three.js](https://threejs.org/)（MITライセンス）を使っています。Mojang、Microsoftとは関係のない個人制作です。Minecraftの素材は使っていません。
