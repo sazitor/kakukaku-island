@@ -1,0 +1,115 @@
+// 地形・光・メッシュ
+export const W=128,H=60,SEA=20,C=16,N=W/C;
+export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26};
+// tex: [上,横,下] / hard: 素手で壊す秒数 / k: 形
+const def=(name,tex,hard,o={})=>({name,tex:Array.isArray(tex)?tex:[tex,tex,tex],hard,k:'cube',solid:true,op:16,glow:0,...o});
+export const BL=[];
+BL[0]={name:'',k:'air',solid:false,op:0,glow:0};
+BL[1]=def('草',[0,1,2],.55,{drop:2,sh:1});BL[2]=def('土',2,.5,{sh:1});BL[3]=def('石',3,1.1,{pick:1,drop:22});BL[4]=def('砂',4,.45,{sh:1});
+BL[5]=def('水',5,9,{k:'water',solid:false,op:2});BL[6]=def('丸太',[7,6,7],1.1,{ax:1});BL[7]=def('葉',8,.2,{op:1,k:'leaf',drop:0});
+BL[8]=def('木材',9,.8,{ax:1});BL[9]=def('石炭の石',10,1.4,{pick:1,drop:101});BL[10]=def('鉄の石',11,1.7,{pick:2,drop:102});
+BL[11]=def('クリスタルの石',12,2.2,{pick:3,drop:103,glow:5});BL[12]=def('たいまつ',13,.05,{k:'torch',solid:false,op:0,glow:14});
+BL[13]=def('爆弾',[15,14,15],.3);BL[14]=def('石レンガ',16,1.2,{pick:1});BL[15]=def('ガラス',17,.3,{op:0,k:'glass'});
+BL[16]=def('底の岩',18,1e9);BL[17]=def('雪',[19,20,3],.5,{sh:1});BL[18]=def('花',21,.02,{k:'cross',solid:false,op:0});
+BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('クリスタルランプ',23,.5,{glow:15});BL[22]=def('丸石',25,1.2,{pick:1});BL[23]=def('作業台',[26,27,9],.9,{ax:1});BL[24]=def('かまど',[3,28,3],1.4,{pick:1});BL[25]=def('砂利',29,.5,{sh:1});BL[26]=def('大爆弾',[31,30,31],.4);BL[21]=def('桃色の葉',24,.2,{op:1,k:'leaf',drop:0});
+
+export const V=new Uint8Array(W*W*H),Ls=new Uint8Array(W*W*H),Lb=new Uint8Array(W*W*H);
+export const id=(x,y,z)=>(y*W+z)*W+x;
+export const inW=(x,y,z)=>x>=0&&z>=0&&y>=0&&x<W&&z<W&&y<H;
+export const St={stage:9,seed:7};
+export function get(x,y,z){if(inW(x,y,z))return V[id(x,y,z)];return St.stage>1&&y<=SEA&&y>=0?B.WATER:0}
+export const solid=(x,y,z)=>{if((x<0||z<0||x>=W||z>=W)&&St.stage>1)return true;return BL[get(x,y,z)].solid};
+
+// ---- ノイズ
+const h3=(x,y,z)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^Math.imul(St.seed,1440662683);h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,2246822519);return((h^h>>>16)>>>0)/4294967296};
+const sm=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
+function n3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=sm(x-X),v=sm(y-Y),w=sm(z-Z);
+ const f=(j,k)=>mix(h3(X,Y+j,Z+k),h3(X+1,Y+j,Z+k),u);return mix(mix(f(0,0),f(1,0),v),mix(f(0,1),f(1,1),v),w)*2-1}
+const n2=(x,z,s=0)=>n3(x,s+.5,z);
+const fbm=(x,z,s)=>{let a=1,r=0,t=0;for(let i=0;i<4;i++){r+=a*n2(x,z,s+i*9);t+=a;a*=.5;x*=2.03;z*=2.03}return r/t};
+export function heightAt(x,z){
+ if(St.stage<2)return SEA;
+ const d=Math.hypot(x-W/2,z-W/2)/(W/2),e=d+n2(x*.05,z*.05,70)*.16;
+ const mask=1-sm(Math.min(1,Math.max(0,(e-.5)/.45)));
+ const ridge=1-Math.abs(fbm(x*.021,z*.021,3));
+ const mt=Math.pow(Math.max(0,ridge-.42)/.58,2.1)*30*sm(Math.min(1,Math.max(0,fbm(x*.013,z*.013,40)*2.2+.75)));
+ const cen=sm(Math.min(1,Math.max(0,(Math.hypot(x-W/2,z-W/2-12)-9)/18)));
+ return Math.min(H-9,Math.round(SEA-9+mask*(13+fbm(x*.04,z*.04,11)*4.5+mt*cen)))}
+export function generate(){
+ V.fill(0);const s=St.stage,hs=new Int16Array(W*W);
+ for(let z=0;z<W;z++)for(let x=0;x<W;x++){
+  const h=hs[z*W+x]=heightAt(x,z);
+  for(let y=0;y<=Math.max(h,s>1?SEA:0);y++){let b;
+   if(y>h)b=B.WATER;else if(y===0)b=B.BED;else if(y<h-3)b=B.STONE;
+   else if(s>1&&h<=SEA+1)b=s>=3&&n2(x*.09,z*.09,200)>.3?B.GRAVEL:B.SAND;else if(s>1&&h>40)b=y===h?B.SNOW:B.STONE;else if(s>1&&h>35)b=B.STONE;else b=y===h?B.GRASS:B.DIRT;
+   if(s>=3&&b!==B.WATER&&y>1){
+    const open=h>SEA+3||y<h-4;
+    if(open&&Math.abs(n3(x*.06,y*.09,z*.06))<.085&&Math.abs(n3(x*.06+50,y*.09,z*.06+50))<.1)b=0;
+    else if(b===B.STONE){const q=h3(x>>1,(y>>1)+500,z>>1),r=h3(x,y+900,z);
+     if(h3(x>>2,(y>>2)+1500,z>>2)<.018)b=B.GRAVEL;else if(q<.03&&r<.75)b=B.COAL;else if(q>.978&&y<32&&r<.7)b=B.IRON;else if(q>.03&&q<.043&&y<16&&r<.7)b=B.CRYS}}
+   V[id(x,y,z)]=b}}
+ if(s>=3)for(let z=3;z<W-3;z++)for(let x=3;x<W-3;x++){const h=hs[z*W+x];if(V[id(x,h,z)]!==B.GRASS)continue;
+  const r=h3(x,7777,z),dens=.012+.03*Math.max(0,n2(x*.05,z*.05,90)),mid=Math.hypot(x-W/2,z-W/2-12)<4;
+  if(!mid&&r<dens&&V[id(x-1,h+1,z)]!==B.LOG&&V[id(x,h+1,z-1)]!==B.LOG)tree(x,h+1,z);
+  else if(!V[id(x,h+1,z)]){if(r>.985)V[id(x,h+1,z)]=B.FLOWER;else if(r>.9)V[id(x,h+1,z)]=B.TALL}}
+}
+function tree(x,y,z){const t=4+Math.floor(h3(x,31,z)*3),leaf=n2(x*.03,z*.03,120)>.12?B.PINK:B.LEAF;
+ for(let dy=t-2;dy<=t+2;dy++){const R=dy>=t+2?1:dy===t-2?2:dy>t?1.6:2.5;for(let i=-3;i<=3;i++)for(let k=-3;k<=3;k++){
+  if(i*i+k*k>R*R+.3||(i*i+k*k>R*R-1&&h3(x+i,y+dy,z+k)<.25))continue;const p=id(x+i,y+dy,z+k);if(inW(x+i,y+dy,z+k)&&(!V[p]||V[p]===B.TALL))V[p]=leaf}}
+ for(let i=0;i<=t;i++)V[id(x,y+i,z)]=B.LOG}
+
+// ---- 光（空の光と、たいまつの光を別々に広げる）
+const Q=new Int32Array(1<<21),QM=Q.length-1;
+export function relight(x0=0,x1=W-1,z0=0,z1=W-1){
+ x0=Math.max(0,x0);z0=Math.max(0,z0);x1=Math.min(W-1,x1);z1=Math.min(W-1,z1);
+ const nx=x1-x0+1,old=new Uint8Array(nx*(z1-z0+1)*H);let o=0;
+ for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++)for(let p=id(x0,y,z),e=p+nx;p<e;p++){old[o++]=Ls[p]<<4|Lb[p];Ls[p]=0;Lb[p]=0}
+ for(const L of[Ls,Lb]){let a=0,b=0;
+  for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
+   if(L===Ls){let l=15;for(let y=H-1;y>=0;y--){const p=id(x,y,z);l-=BL[V[p]].op;if(l<=0)break;L[p]=l;Q[b++&QM]=p}}
+   else for(let y=0;y<H;y++){const p=id(x,y,z),g=BL[V[p]].glow;if(g){L[p]=g;Q[b++&QM]=p}}}
+  const edge=(x,z)=>{if(x<0||z<0||x>=W||z>=W)return;for(let y=0;y<H;y++){const p=id(x,y,z);if(L[p]>1)Q[b++&QM]=p}};
+  for(let x=x0;x<=x1;x++){edge(x,z0-1);edge(x,z1+1)}for(let z=z0;z<=z1;z++){edge(x0-1,z);edge(x1+1,z)}
+  while(a<b){const p=Q[a++&QM],l=L[p];if(l<2)continue;const x=p%W,z=(p/W|0)%W,y=p/(W*W)|0;
+   for(let d=0;d<6;d++){const X=x+(d===0)-(d===1),Z=z+(d===2)-(d===3),Y=y+(d===4)-(d===5);
+    if(X<x0||X>x1||Z<z0||Z>z1||Y<0||Y>=H)continue;const q=id(X,Y,Z),m=l-1-BL[V[q]].op;if(m>L[q]){L[q]=m;Q[b++&QM]=q}}}}
+ const dirty=new Set();o=0;
+ for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++)for(let x=x0,p=id(x0,y,z);x<=x1;x++,p++)if(old[o++]!==(Ls[p]<<4|Lb[p]))touch(dirty,x,z);
+ return dirty}
+export function touch(s,x,z){for(const i of[-1,1])for(const k of[-1,1]){const a=(x+i)>>4,b=(z+k)>>4;if(a>=0&&b>=0&&a<N&&b<N)s.add(b*N+a)}}
+
+// ---- メッシュ
+const F=[[[1,0,0],[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],.84],[[-1,0,0],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],.74],
+[[0,1,0],[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],1],[[0,-1,0],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],.52],
+[[0,0,1],[[0,0,1],[1,0,1],[1,1,1],[0,1,1]],.92],[[0,0,-1],[[1,0,0],[0,0,0],[0,1,0],[1,1,0]],.66]];
+const UV=[[0,0],[1,0],[1,1],[0,1]];
+class Buf{constructor(){this.p=[];this.u=[];this.d=[];this.i=[]}
+ quad(c,uv,layer,sky,blk,sh,flip){const n=this.p.length/3;for(let k=0;k<4;k++){this.p.push(c[k][0],c[k][1],c[k][2]);this.u.push(uv[k][0],uv[k][1]);this.d.push(layer,sky[k]??sky,blk[k]??blk,sh[k]??sh)}
+  flip?this.i.push(n+1,n+2,n+3,n+1,n+3,n):this.i.push(n,n+1,n+2,n,n+2,n+3)}}
+const opaque=b=>BL[b].op>=16;
+const lt=(L,x,y,z)=>y>=H?(L===Ls?15:0):y<0?0:x<0||z<0||x>=W||z>=W?(L===Ls?15:0):L[id(x,y,z)];
+export function meshChunk(ci){const cx=ci%N*C,cz=(ci/N|0)*C,a=new Buf(),w=new Buf();
+ for(let y=0;y<H;y++)for(let z=cz;z<cz+C;z++)for(let x=cx;x<cx+C;x++){const b=V[id(x,y,z)];if(!b)continue;const d=BL[b];
+  if(d.k==='cross'||d.k==='torch'){const s=lt(Ls,x,y,z),l=lt(Lb,x,y,z);
+   if(d.k==='cross'){const j=(h3(x,5,z)-.5)*.3,m=(h3(x,6,z)-.5)*.3;for(const[p,q]of[[[.1,.1],[.9,.9]],[[.9,.9],[.1,.1]],[[.1,.9],[.9,.1]],[[.9,.1],[.1,.9]]])
+     a.quad([[x+p[0]+j,y,z+p[1]+m],[x+q[0]+j,y,z+q[1]+m],[x+q[0]+j,y+.9,z+q[1]+m],[x+p[0]+j,y+.9,z+p[1]+m]],UV,d.tex[0],s,l,1)}
+   else boxAt(a,x+.43,y,z+.43,.14,.66,.14,d.tex[0],s,l,[[.43,0],[.57,0],[.57,.66],[.43,.66]],[[.43,.52],[.57,.52],[.57,.66],[.43,.66]]);
+   continue}
+  if(d.k==='water'){const top=get(x,y+1,z)!==5,h=top?.86:1;
+   for(let f=0;f<6;f++){const[n,cs]=F[f],o=get(x+n[0],y+n[1],z+n[2]);if(o===5||opaque(o)||(f===2&&!top))continue;
+    if(f!==2&&(x+n[0]<0||z+n[2]<0||x+n[0]>=W||z+n[2]>=W))continue;
+    w.quad(cs.map(c=>[x+c[0],y+(c[1]?h:0),z+c[2]]),UV,5,lt(Ls,x,y+1,z),lt(Lb,x,y+1,z),f===2?1:.8)}continue}
+  for(let f=0;f<6;f++){const[n,cs,sh]=F[f],X=x+n[0],Y=y+n[1],Z=z+n[2];if(Y<0)continue;const o=get(X,Y,Z);if(opaque(o)||(o===b&&d.k!=='cube'))continue;
+   const S=[],L=[],A=[];const ax=n[0]?0:n[1]?1:2,t1=(ax+1)%3,t2=(ax+2)%3;
+   for(const c of cs){const e1=[0,0,0],e2=[0,0,0];e1[t1]=c[t1]?1:-1;e2[t2]=c[t2]?1:-1;
+    const o1=opaque(get(X+e1[0],Y+e1[1],Z+e1[2])),o2=opaque(get(X+e2[0],Y+e2[1],Z+e2[2])),ex=X+e1[0]+e2[0],ey=Y+e1[1]+e2[1],ez=Z+e1[2]+e2[2],o3=opaque(get(ex,ey,ez));
+    let s=lt(Ls,X,Y,Z),l=lt(Lb,X,Y,Z),k=1;if(!o1){s+=lt(Ls,X+e1[0],Y+e1[1],Z+e1[2]);l+=lt(Lb,X+e1[0],Y+e1[1],Z+e1[2]);k++}
+    if(!o2){s+=lt(Ls,X+e2[0],Y+e2[1],Z+e2[2]);l+=lt(Lb,X+e2[0],Y+e2[1],Z+e2[2]);k++}if(!o3&&!(o1&&o2)){s+=lt(Ls,ex,ey,ez);l+=lt(Lb,ex,ey,ez);k++}
+    S.push(s/k);L.push(l/k);A.push(sh*[1,.8,.64,.5][o1&&o2?3:o1+o2+o3])}
+   a.quad(cs.map(c=>[x+c[0],y+c[1],z+c[2]]),UV,d.tex[f===2?0:f===3?2:1],S,L,A,A[0]+A[2]<A[1]+A[3])}}
+ return[a,w]}
+function boxAt(a,x,y,z,w,h,d,layer,s,l,uvS,uvT){for(let f=0;f<6;f++){const[,cs,sh]=F[f];a.quad(cs.map(c=>[x+c[0]*w,y+c[1]*h,z+c[2]*d]),f===2||f===3?uvT:uvS,layer,s,l,sh)}}
+export function cubeBuf(b,size=1){const a=new Buf(),t=BL[b].tex;if(BL[b].k==='cross')for(const r of[0,1])a.quad([[-size/2,-size/2,0],[size/2,-size/2,0],[size/2,size/2,0],[-size/2,size/2,0]].map(p=>r?[-p[0],p[1],0]:p),UV,t[0],15,0,1);
+ else if(BL[b].k==='torch')boxAt(a,-.07*size,-.33*size,-.07*size,.14*size,.66*size,.14*size,t[0],15,0,[[.43,0],[.57,0],[.57,.66],[.43,.66]],[[.43,.52],[.57,.52],[.57,.66],[.43,.66]]);
+ else for(let f=0;f<6;f++)a.quad(F[f][1].map(c=>c.map(v=>(v-.5)*size)),UV,t[f===2?0:f===3?2:1],15,0,F[f][2]);return a}
+export {Buf,F};

@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>カクカク島</title>
+<meta name="description" content="四角い島で、壊して、集めて、並べて作るブロックゲーム。スマホとPCで無料で遊べます。">
+<meta property="og:title" content="カクカク島"><meta property="og:description" content="四角い島で、壊して、集めて、並べて作るブロックゲーム。"><meta property="og:type" content="website"><meta property="og:url" content="https://sazitor.github.io/kakukaku-island/"><meta property="og:image" content="https://sazitor.github.io/kakukaku-island/ogp.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23976445' d='M0 0h16v16H0z'/%3E%3Cpath fill='%236cc48a' d='M0 0h16v6h-3v2h-3V6H6v3H3V6H0z'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Dela+Gothic+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1f2540;--paper:#fff6e6;--coral:#f0625a;--sun:#ffc44d;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ee;color:var(--ink);font:16px/1.5 DotGothic16,"Hiragino Kaku Gothic ProN",sans-serif;touch-action:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="ゲーム画面"></canvas>
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;background:linear-gradient(#fff,#fff) 50%/2px 100% no-repeat,linear-gradient(#fff,#fff) 50%/100% 2px no-repeat;mix-blend-mode:difference}
+#ring{position:absolute;width:64px;height:64px;margin:-32px;border-radius:50%;background:conic-gradient(#fff calc(var(--p)*1%),#0004 0);-webkit-mask:radial-gradient(#0000 24px,#000 25px);mask:radial-gradient(#0000 24px,#000 25px)}
+#bar{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);display:flex;gap:3px;padding:4px;background:#1f2540cc}
+#bar button{position:relative;width:44px;height:44px;padding:3px;background:#fff3;display:block}#bar button.on{background:#fff9;box-shadow:0 0 0 3px #fff}
+#bar canvas,.it canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+#bar b,.it b{position:absolute;right:2px;bottom:-2px;font-size:14px;color:#fff;text-shadow:1px 1px 0 #1f2540,-1px 1px 0 #1f2540,1px -1px 0 #1f2540,-1px -1px 0 #1f2540}
+#hp{position:absolute;left:50%;bottom:calc(68px + var(--sb));transform:translateX(-50%);display:flex;gap:2px}#hp i{width:15px;height:15px;background:var(--coral);box-shadow:inset -3px -3px 0 #b83d46,inset 3px 3px 0 #ff9d92}#hp i.h{background:linear-gradient(90deg,var(--coral) 50%,#1f254088 50%);box-shadow:none}#hp i.e{background:#1f254088;box-shadow:none}
+#joy{position:absolute;left:18px;bottom:calc(112px + var(--sb));width:124px;height:124px;border-radius:26px;background:#fff3;border:3px solid #fff6;pointer-events:auto;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;background:#fffc;border-radius:12px}
+.big{position:absolute;right:18px;width:72px;height:72px;border-radius:18px;background:#fff3;border:3px solid #fff6!important;color:#fff;padding:0;font-size:15px!important;white-space:nowrap;text-shadow:0 1px 3px #1f2540;touch-action:none}
+#jump{bottom:calc(128px + var(--sb))}
+#top{position:absolute;top:calc(10px + var(--st));right:10px;display:flex;gap:8px}#top button{min-width:44px;height:44px;padding:0 12px;background:#1f2540cc;color:#fff}
+#allB{position:absolute;right:10px;top:calc(62px + var(--st));height:44px;padding:0 12px;background:#5b2a6b;color:#fff;box-shadow:inset 0 0 0 2px var(--sun)}
+#badge{position:absolute;left:10px;top:calc(62px + var(--st));padding:6px 10px;background:#1f2540cc;color:#fff;font-size:14px;max-width:44%}
+#xbadge{position:absolute;top:calc(10px + var(--st));left:10px;max-width:52%;padding:6px 10px;background:#1f2540cc;color:#fff;font-size:14px}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:6px 14px;background:#1f2540cc;color:#fff;text-align:center;transition:opacity .3s;width:max-content;max-width:86%}
+#hurt{position:absolute;inset:0;background:radial-gradient(#0000 40%,#f0625a);opacity:0}
+body:not(.touch) :is(#joy,#jump){display:none}
+.film #hud>:not(#bar,#hp,#hurt,#ring){display:none}.nohud #hud{display:none}
+#panel{position:fixed;inset:0;background:#1f2540aa;display:grid;place-items:end center;padding:16px 10px calc(76px + var(--sb))}
+#sheet{width:min(520px,100%);max-height:min(74vh,620px);overflow-y:auto;touch-action:pan-y;background:var(--paper);padding:14px;border:4px solid var(--ink)}
+#sheet h2{margin:0 0 8px;font-size:18px}#sheet h2+p{margin:-6px 0 8px;font-size:14px}
+#bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;margin-bottom:16px}.it{position:relative;aspect-ratio:1;padding:4px;background:#e9d9ba}
+.cr{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 10px}#grid{display:grid;gap:4px}#grid>*,#out,#fur>*{width:58px;height:58px}.ce{position:relative;background:#d9c39a;box-shadow:inset 3px 3px 0 #b89f72;padding:7px;touch-action:none;cursor:pointer}.ce canvas,.it canvas,#ghost canvas{pointer-events:none;width:100%;height:100%;display:block;image-rendering:pixelated}.ce b,.it b{pointer-events:none}.ce b{position:absolute;right:2px;bottom:-2px;font-size:14px;color:#fff;text-shadow:1px 1px 0 #1f2540,-1px 1px 0 #1f2540,1px -1px 0 #1f2540,-1px -1px 0 #1f2540}
+#out{position:relative;background:#e9d9ba;padding:6px;touch-action:manipulation}#out:not(:disabled){background:var(--sun);box-shadow:0 0 0 3px var(--ink)}#out canvas{width:100%;height:100%;image-rendering:pixelated}#out b{position:absolute;right:3px;bottom:-2px;color:#fff;text-shadow:1px 1px 0 #1f2540,-1px -1px 0 #1f2540,1px -1px 0 #1f2540,-1px 1px 0 #1f2540}
+.cr>span{font-size:28px}#on{min-height:24px;text-align:center;font-size:15px}.bt{display:flex;gap:8px;margin:6px 0 14px}.bt button{flex:1;height:44px;background:#e9d9ba}.it,.ce{touch-action:none}.it.on{box-shadow:0 0 0 3px var(--coral)}#slots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:14px}#slots .ce{aspect-ratio:1;padding:4px}
+#ghost{position:fixed;width:52px;height:52px;margin:-58px 0 0 -26px;pointer-events:none;z-index:9}#fur{display:grid;gap:4px;justify-items:center}#fur small{height:auto!important;width:auto!important;font-size:13px}#pr{width:58px;height:12px;background:#d9c39a}#pr i{display:block;height:100%;width:0;background:var(--coral)}
+#sheet h3{margin:0 0 6px;font-size:15px}.rc .mg{display:grid;gap:2px}.mg>*{width:22px;height:22px;background:#e9d9ba}.mg canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.rc{display:grid;grid-template-columns:auto 1fr 44px;gap:10px;align-items:center;padding:7px 0;border-top:2px solid #e9d9ba}.rc small{display:block;font-size:13px}.rc .go{height:44px;padding:0 16px;background:var(--coral);color:#fff}.rc .go:disabled{background:#d9ccb2;color:#6b6353}
+#x{float:right;width:44px;height:44px;margin:-8px -8px 0 0;background:none;font-size:20px}
+</style>
+<div id="hud" hidden><div id="hurt"></div><div id="cross"></div><div id="ring" hidden></div><div id="badge" hidden></div><div id="msg" style="opacity:0" role="status"></div>
+<div id="top"><button id="viewB">三人称</button><button id="bagB">もちもの</button><button id="home">やめる</button></div><button id="allB" hidden>島に大爆弾をしきつめる</button>
+<div id="hp"></div><div id="bar"></div><div id="joy"><i></i></div><button class="big" id="jump">ジャンプ</button></div>
+<div id="panel" hidden><div id="sheet"><button id="x" aria-label="閉じる">✕</button><h2 id="ttl">もちもの</h2><div id="craft"><div class="cr"><div id="grid"></div><div id="fur"></div><span>→</span><div><button id="out" aria-label="できあがり"></button></div></div><div id="on" role="status"></div><div class="bt"><button id="clr">マスを空にする</button><button id="book">レシピを見る</button></div><div id="rcs" hidden></div></div><h3>もちもの</h3><div id="bag"></div><h3>手に持つ枠</h3><div id="slots"></div></div></div>
+<style>
+#title{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:24px;padding:calc(9vh + var(--st)) 16px calc(24px + var(--sb));background:linear-gradient(#8fd0ee00 45%,#1f2540aa)}
+#title h1{margin:0;font:400 clamp(46px,14vw,92px)/1 "Dela Gothic One",sans-serif;color:var(--paper);text-shadow:0 6px 0 var(--ink),4px 0 0 var(--ink),-4px 0 0 var(--ink),0 -4px 0 var(--ink)}
+#menu{width:min(420px,100%);display:grid;gap:10px}#menu>button{height:56px;font-size:20px;background:var(--coral);color:#fff;box-shadow:inset 0 -6px 0 #b83d46}#menu>button.b{background:var(--paper);color:var(--ink);box-shadow:inset 0 -6px 0 #dcc89f}
+#sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#sts button{min-height:58px;padding:4px;background:var(--paper);font-size:14px;line-height:1.25}#sts button.on{background:var(--sun)}
+#load{color:#fff;text-align:center}
+</style>
+<div id="title"><h1>カクカク島</h1><div id="menu"><div id="load">島を作っています…</div>
+<button id="p1" hidden>あそぶ</button><button id="p2" class="b" hidden>ブロック無限であそぶ</button><button id="p4" class="b" hidden>新しい島ではじめる</button><button id="p3" class="b" hidden>作る過程であそぶ（9段階）</button><div id="sts" hidden></div></div></div>
+<div id="ghost" hidden></div><script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<script type="module" src="./main.js"></script></body></html>
