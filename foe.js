@@ -15,7 +15,7 @@ export function init(ctx){C=ctx;M=()=>new THREE.MeshBasicMaterial({vertexColors:
   [-1.3,0,-1,.9,.75,.9,'#241c3c'],[.4,0,-1,.9,.75,.9,'#241c3c'],[-1.3,0,.2,.9,.75,.9,'#241c3c'],[.4,0,.2,.9,.75,.9,'#241c3c']]);
  GEO.Bh=g([[-.5,-.5,-.5,1,1,1,'#1f1830'],[-.52,-.15,-.52,1.04,.3,1.04,'#ff8424']])}
 const mesh=k=>new THREE.Mesh(GEO[k],M());
-export const KIND={m:{n:'マグマル',hp:12,rr:.95,cy:.7,d:3,r:.6,h:1.3},n:{hp:4,rr:.6,cy:.35,d:2,r:.3,h:.6},h:{n:'ヒノコ',hp:12,rr:.8,cy:.5,d:3,r:.35,h:1},f:{n:'フワボウ',hp:8,rr:1.7,cy:.9,d:0,r:1,h:1.8},B:{hp:140,rr:2.5,cy:2,d:4,r:1.6,h:4}};
+export const KIND={m:{n:'マグマル',hp:12,rr:.95,cy:.7,d:3,r:.6,h:1.3},n:{hp:4,rr:.6,cy:.35,d:2,r:.3,h:.6},h:{n:'ヒノコ',hp:12,rr:.8,cy:.5,d:3,r:.35,h:1},f:{n:'フワボウ',hp:8,rr:1.7,cy:.9,d:0,r:1,h:1.8},B:{hp:240,rr:2.5,cy:2,d:4,r:1.6,h:4}};
 export function make(k,x,y,z){const K=KIND[k],g=new THREE.Group(),m={k,g,p:new THREE.Vector3(x,y,z),v:new THREE.Vector3(),hp:K.hp,mx:K.hp,fl:0,rr:K.rr,cy:K.cy,j:R(.3,1.2),t:R(0,6),cd:R(2,3.5),sq:0,ground:false,parts:[],lit:1};
  m.a=mesh(k==='n'?'m':k);g.add(m.a);if(k==='n')m.a.scale.setScalar(.55);if(k==='m')m.a.scale.setScalar(1.35);
  if(k==='h')for(let i=0;i<6;i++){const r=mesh('hr');g.add(r);m.parts.push(r)}if(k==='f')for(let i=0;i<7;i++){const r=mesh('ft');r.position.set((i%3-1)*.7+(i>5?.3:0),0,((i/3|0)-1)*.7);g.add(r);m.parts.push(r)}
@@ -24,7 +24,7 @@ export function shoot(p,v,o={}){const m=mesh(o.arrow?'a':'s');if(o.big)m.scale.s
 export const clearShots=()=>{shots.forEach(s=>C.scene.remove(s.m));shots.length=0};
 const puff=(p,n,c,s=3,z=.1)=>{for(let i=0;i<n;i++)C.parts().push({p:[p.x+R(-.3,.3),p.y+R(-.3,.3),p.z+R(-.3,.3)],v:[R(-s,s),R(-s*.3,s*1.2),R(-s,s)],c:c[i%c.length],l:R(.3,.8),s:R(z*.6,z*1.5)})};
 const FIRE=[[1,.95,.6],[1,.6,.2],[.9,.25,.12]];
-export function shotTick(dt,mobs){for(let i=shots.length;i--;){const s=shots[i],P=C.P;s.l-=dt;if(s.arrow)s.v.y-=13*dt;const n=Math.ceil(s.v.length()*dt/.35)||1;let end=s.l<0,hitP=false;
+export function shotTick(dt,mobs){for(let i=shots.length;i--;){const s=shots[i],P=C.P;if(!s)continue;s.l-=dt;if(s.arrow)s.v.y-=13*dt;const n=Math.ceil(s.v.length()*dt/.35)||1;let end=s.l<0,hitP=false;
   for(let q=0;q<n&&!end;q++){s.p.addScaledVector(s.v,dt/n);if(C.solid(Math.floor(s.p.x),Math.floor(s.p.y),Math.floor(s.p.z)))end='b';
    else if(s.own){for(const m of mobs){const d=Math.hypot(m.p.x-s.p.x,m.p.y+(m.cy||.55)-s.p.y,m.p.z-s.p.z);if(d<(m.rr||.75)+.1){m.hp-=s.dmg;m.fl=.15;if(m.k!=='B'){m.v.x+=s.v.x*.12;m.v.z+=s.v.z*.12}C.snd('hit');end='m';break}}}
    else if(Math.hypot(P.p.x-s.p.x,P.p.z-s.p.z)<.55+(s.big||1)*.15&&s.p.y>P.p.y-.2&&s.p.y<P.p.y+1.95){end='p';hitP=true}}
