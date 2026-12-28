@@ -1,6 +1,7 @@
 // 地形・光・メッシュ
-export const W=128,H=60,SEA=20,C=16,N=W/C;
-export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42};
+import{pick,build,taken}from'./build.js';
+export const W=256,H=60,SEA=20,C=16,N=W/C;
+export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42,CHEST:43,ROOF:44,MOSSY:45,SPAWN:46};
 // tex: [上,横,下] / hard: 素手で壊す秒数 / k: 形
 const def=(name,tex,hard,o={})=>({name,tex:Array.isArray(tex)?tex:[tex,tex,tex],hard,k:'cube',solid:true,op:16,glow:0,...o});
 export const BL=[];
@@ -11,7 +12,7 @@ BL[8]=def('木材',9,.8,{ax:1});BL[9]=def('石炭の石',10,1.4,{pick:1,drop:101
 BL[11]=def('クリスタルの石',12,2.2,{pick:3,drop:103,glow:5});BL[12]=def('たいまつ',13,.05,{k:'torch',solid:false,op:0,glow:14});
 BL[13]=def('爆弾',[15,14,15],.3);BL[14]=def('石レンガ',16,1.2,{pick:1});BL[15]=def('ガラス',17,.3,{op:0,k:'glass'});
 BL[16]=def('底の岩',18,1e9);BL[17]=def('雪',[19,20,3],.5,{sh:1});BL[18]=def('花',21,.02,{k:'cross',solid:false,op:0});
-BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('クリスタルランプ',23,.5,{glow:15});BL[22]=def('丸石',25,1.2,{pick:1});BL[23]=def('作業台',[26,27,9],.9,{ax:1});BL[24]=def('かまど',[3,28,3],1.4,{pick:1});BL[25]=def('砂利',29,.5,{sh:1});BL[26]=def('大爆弾',[31,30,31],.4);BL[27]=def('畑',[32,2,2],.5,{sh:1,drop:2});BL[28]=def('しめった畑',[33,2,2],.5,{sh:1,drop:2});BL[42]=def('干し草',[44,43,44],.4);BL[29]={...BL[0]};
+BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('クリスタルランプ',23,.5,{glow:15});BL[22]=def('丸石',25,1.2,{pick:1});BL[23]=def('作業台',[26,27,9],.9,{ax:1});BL[24]=def('かまど',[3,28,3],1.4,{pick:1});BL[25]=def('砂利',29,.5,{sh:1});BL[26]=def('大爆弾',[31,30,31],.4);BL[27]=def('畑',[32,2,2],.5,{sh:1,drop:2});BL[28]=def('しめった畑',[33,2,2],.5,{sh:1,drop:2});BL[42]=def('干し草',[44,43,44],.4);BL[29]={...BL[0]};BL[43]=def('宝箱',[46,45,9],.7,{ax:1});BL[44]=def('赤い瓦',47,.8,{pick:1});BL[45]=def('苔むした丸石',48,1.2,{pick:1});BL[46]=def('湧き出る檻',49,2.5,{pick:1,drop:0,op:1,k:'glass',glow:3});
 for(let i=0;i<12;i++)BL[30+i]=def(['小麦','ニンジン','ジャガイモ'][i>>2],i<4?34+i:i<11?38+(i&3):42,.02,{k:'crop',solid:false,op:0,drop:0});
 BL[21]=def('桃色の葉',24,.2,{op:1,k:'leaf',drop:0});
 
@@ -19,64 +20,68 @@ export const thin=b=>{const k=BL[b].k;return k==='cross'||k==='torch'||k==='crop
 export const Wl=new Uint8Array(W*W*H),V=new Uint8Array(W*W*H),Ls=new Uint8Array(W*W*H),Lb=new Uint8Array(W*W*H);
 export const id=(x,y,z)=>(y*W+z)*W+x;
 export const inW=(x,y,z)=>x>=0&&z>=0&&y>=0&&x<W&&z<W&&y<H;
-export const St={stage:9,seed:7};
+export const St={stage:9,seed:7,old:false};export const HM=new Int16Array(W*W);
 export function get(x,y,z){if(inW(x,y,z))return V[id(x,y,z)];return St.stage>1&&y<=SEA&&y>=0?B.WATER:0}
 export const solid=(x,y,z)=>{if((x<0||z<0||x>=W||z>=W)&&St.stage>1)return true;return BL[get(x,y,z)].solid};
 
 // ---- ノイズ
-const h3=(x,y,z)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^Math.imul(St.seed,1440662683);h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,2246822519);return((h^h>>>16)>>>0)/4294967296};
+export const h3=(x,y,z)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^Math.imul(St.seed,1440662683);h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,2246822519);return((h^h>>>16)>>>0)/4294967296};
 const sm=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
 function n3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=sm(x-X),v=sm(y-Y),w=sm(z-Z);
  const f=(j,k)=>mix(h3(X,Y+j,Z+k),h3(X+1,Y+j,Z+k),u);return mix(mix(f(0,0),f(1,0),v),mix(f(0,1),f(1,1),v),w)*2-1}
 const n2=(x,z,s=0)=>n3(x,s+.5,z);
 const fbm=(x,z,s)=>{let a=1,r=0,t=0;for(let i=0;i<4;i++){r+=a*n2(x,z,s+i*9);t+=a;a*=.5;x*=2.03;z*=2.03}return r/t};
-export function heightAt(x,z){
- if(St.stage<2)return SEA;
- const d=Math.hypot(x-W/2,z-W/2)/(W/2),e=d+n2(x*.05,z*.05,70)*.16;
+export const heightAt=(x,z)=>x>=0&&z>=0&&x<W&&z<W?HM[z*W+x]:SEA-9;
+// old: 前の版の小さい島（128×128）を中央にそのまま作る
+function rawH(x,z){const o=St.old?64:0,R=St.old?64:W/2;x-=o;z-=o;
+ if(St.stage<2)return x<0||z<0||x>127||z>127?-1:SEA;
+ const d=Math.hypot(x-R,z-R)/R,e=d+n2(x*.05,z*.05,70)*.16;
  const mask=1-sm(Math.min(1,Math.max(0,(e-.5)/.45)));
  const ridge=1-Math.abs(fbm(x*.021,z*.021,3));
  const mt=Math.pow(Math.max(0,ridge-.42)/.58,2.1)*30*sm(Math.min(1,Math.max(0,fbm(x*.013,z*.013,40)*2.2+.75)));
- const cen=sm(Math.min(1,Math.max(0,(Math.hypot(x-W/2,z-W/2-12)-9)/18)));
+ const cen=sm(Math.min(1,Math.max(0,(Math.hypot(x-R,z-R-12)-9)/18)));
  return Math.min(H-9,Math.round(SEA-9+mask*(13+fbm(x*.04,z*.04,11)*4.5+mt*cen)))}
 export function generate(){
- V.fill(0);Wl.fill(0);const s=St.stage,hs=new Int16Array(W*W);
+ V.fill(0);Wl.fill(0);const s=St.stage,hs=HM,O=St.old?64:0,CZ=W/2+12;for(let z=0;z<W;z++)for(let x=0;x<W;x++)hs[z*W+x]=rawH(x,z);pick();
  for(let z=0;z<W;z++)for(let x=0;x<W;x++){
-  const h=hs[z*W+x]=heightAt(x,z);
+  const h=hs[z*W+x];if(h<0)continue;const ox=x-O,oz=z-O;
   for(let y=0;y<=Math.max(h,s>1?SEA:0);y++){let b;
    if(y>h)b=B.WATER;else if(y===0)b=B.BED;else if(y<h-3)b=B.STONE;
-   else if(s>1&&h<=SEA+1)b=s>=3&&n2(x*.09,z*.09,200)>.3?B.GRAVEL:B.SAND;else if(s>1&&h>40)b=y===h?B.SNOW:B.STONE;else if(s>1&&h>35)b=B.STONE;else b=y===h?B.GRASS:B.DIRT;
+   else if(s>1&&h<=SEA+1)b=s>=3&&n2(ox*.09,oz*.09,200)>.3?B.GRAVEL:B.SAND;else if(s>1&&h>40)b=y===h?B.SNOW:B.STONE;else if(s>1&&h>35)b=B.STONE;else b=y===h?B.GRASS:B.DIRT;
    if(s>=3&&b!==B.WATER&&y>1){
     const open=h>SEA+3||y<h-4;
-    if(open&&Math.abs(n3(x*.06,y*.09,z*.06))<.085&&Math.abs(n3(x*.06+50,y*.09,z*.06+50))<.1)b=0;
-    else if(b===B.STONE){const q=h3(x>>1,(y>>1)+500,z>>1),r=h3(x,y+900,z);
-     if(h3(x>>2,(y>>2)+1500,z>>2)<.018)b=B.GRAVEL;else if(q<.03&&r<.75)b=B.COAL;else if(q>.978&&y<32&&r<.7)b=B.IRON;else if(q>.03&&q<.043&&y<16&&r<.7)b=B.CRYS}}
+    if(open&&Math.abs(n3(ox*.06,y*.09,oz*.06))<.085&&Math.abs(n3(ox*.06+50,y*.09,oz*.06+50))<.1)b=0;
+    else if(b===B.STONE){const q=h3(ox>>1,(y>>1)+500,oz>>1),r=h3(ox,y+900,oz);
+     if(h3(ox>>2,(y>>2)+1500,oz>>2)<.018)b=B.GRAVEL;else if(q<.03&&r<.75)b=B.COAL;else if(q>.978&&y<32&&r<.7)b=B.IRON;else if(q>.03&&q<.043&&y<16&&r<.7)b=B.CRYS}}
    V[id(x,y,z)]=b}}
- if(s>=3)for(let z=3;z<W-3;z++)for(let x=3;x<W-3;x++){const h=hs[z*W+x];if(V[id(x,h,z)]!==B.GRASS)continue;
-  const r=h3(x,7777,z),dens=.012+.03*Math.max(0,n2(x*.05,z*.05,90)),mid=Math.hypot(x-W/2,z-W/2-12)<4;
-  if(!mid&&r<dens&&V[id(x-1,h+1,z)]!==B.LOG&&V[id(x,h+1,z-1)]!==B.LOG)tree(x,h+1,z);
+ build();
+ if(s>=3)for(let z=O+3;z<W-O-3;z++)for(let x=O+3;x<W-O-3;x++){const h=hs[z*W+x];if(V[id(x,h,z)]!==B.GRASS)continue;
+  const r=h3(x-O,7777,z-O),dens=.012+.03*Math.max(0,n2((x-O)*.05,(z-O)*.05,90)),mid=Math.hypot(x-W/2,z-CZ)<4||taken(x,z);
+  if(!mid&&r<dens&&V[id(x-1,h+1,z)]!==B.LOG&&V[id(x,h+1,z-1)]!==B.LOG)tree(x,h+1,z,O);
   else if(!V[id(x,h+1,z)]){if(r>.985)V[id(x,h+1,z)]=B.FLOWER;else if(r>.9)V[id(x,h+1,z)]=B.TALL}}
 }
-function tree(x,y,z){const t=4+Math.floor(h3(x,31,z)*3),leaf=n2(x*.03,z*.03,120)>.12?B.PINK:B.LEAF;
+function tree(x,y,z,O){const t=4+Math.floor(h3(x-O,31,z-O)*3),leaf=n2((x-O)*.03,(z-O)*.03,120)>.12?B.PINK:B.LEAF;
  for(let dy=t-2;dy<=t+2;dy++){const R=dy>=t+2?1:dy===t-2?2:dy>t?1.6:2.5;for(let i=-3;i<=3;i++)for(let k=-3;k<=3;k++){
-  if(i*i+k*k>R*R+.3||(i*i+k*k>R*R-1&&h3(x+i,y+dy,z+k)<.25))continue;const p=id(x+i,y+dy,z+k);if(inW(x+i,y+dy,z+k)&&(!V[p]||V[p]===B.TALL))V[p]=leaf}}
+  if(i*i+k*k>R*R+.3||(i*i+k*k>R*R-1&&h3(x-O+i,y+dy,z-O+k)<.25))continue;const p=id(x+i,y+dy,z+k);if(inW(x+i,y+dy,z+k)&&(!V[p]||V[p]===B.TALL))V[p]=leaf}}
  for(let i=0;i<=t;i++)V[id(x,y+i,z)]=B.LOG}
 
 // ---- 光（空の光と、たいまつの光を別々に広げる）
 const Q=new Int32Array(1<<21),QM=Q.length-1;
-export function relight(x0=0,x1=W-1,z0=0,z1=W-1){
- x0=Math.max(0,x0);z0=Math.max(0,z0);x1=Math.min(W-1,x1);z1=Math.min(W-1,z1);
+export function relight(x0=-1e9,x1=W-1,z0=0,z1=W-1){
+ const full=x0===-1e9;x0=Math.max(0,x0);z0=Math.max(0,z0);x1=Math.min(W-1,x1);z1=Math.min(W-1,z1);
  const nx=x1-x0+1,old=new Uint8Array(nx*(z1-z0+1)*H);let o=0;
  for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++)for(let p=id(x0,y,z),e=p+nx;p<e;p++){old[o++]=Ls[p]<<4|Lb[p];Ls[p]=0;Lb[p]=0}
  for(const L of[Ls,Lb]){let a=0,b=0;
   for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++){
-   if(L===Ls){let l=15;for(let y=H-1;y>=0;y--){const p=id(x,y,z);l-=BL[V[p]].op;if(l<=0)break;L[p]=l;Q[b++&QM]=p}}
+   if(L===Ls){let l=15;for(let y=H-1;y>=0;y--){const p=id(x,y,z);l-=BL[V[p]].op;if(l<=0)break;L[p]=l}}
    else for(let y=0;y<H;y++){const p=id(x,y,z),g=BL[V[p]].glow;if(g){L[p]=g;Q[b++&QM]=p}}}
+  if(L===Ls)for(let y=1;y<H;y++)for(let z=z0;z<=z1;z++)for(let x=x0,p=id(x0,y,z);x<=x1;x++,p++){const l=L[p]-1;if(l>0&&(x>x0&&L[p-1]<l&&BL[V[p-1]].op<16||x<x1&&L[p+1]<l&&BL[V[p+1]].op<16||z>z0&&L[p-W]<l&&BL[V[p-W]].op<16||z<z1&&L[p+W]<l&&BL[V[p+W]].op<16||L[p-W*W]<l&&BL[V[p-W*W]].op<16))Q[b++&QM]=p}
   const edge=(x,z)=>{if(x<0||z<0||x>=W||z>=W)return;for(let y=0;y<H;y++){const p=id(x,y,z);if(L[p]>1)Q[b++&QM]=p}};
   for(let x=x0;x<=x1;x++){edge(x,z0-1);edge(x,z1+1)}for(let z=z0;z<=z1;z++){edge(x0-1,z);edge(x1+1,z)}
   while(a<b){const p=Q[a++&QM],l=L[p];if(l<2)continue;const x=p%W,z=(p/W|0)%W,y=p/(W*W)|0;
    for(let d=0;d<6;d++){const X=x+(d===0)-(d===1),Z=z+(d===2)-(d===3),Y=y+(d===4)-(d===5);
     if(X<x0||X>x1||Z<z0||Z>z1||Y<0||Y>=H)continue;const q=id(X,Y,Z),m=l-1-BL[V[q]].op;if(m>L[q]){L[q]=m;Q[b++&QM]=q}}}}
- const dirty=new Set();o=0;
+ const dirty=new Set();if(full)return dirty;o=0;
  for(let y=0;y<H;y++)for(let z=z0;z<=z1;z++)for(let x=x0,p=id(x0,y,z);x<=x1;x++,p++)if(old[o++]!==(Ls[p]<<4|Lb[p]))touch(dirty,x,z);
  return dirty}
 export function touch(s,x,z){for(const i of[-1,1])for(const k of[-1,1]){const a=(x+i)>>4,b=(z+k)>>4;if(a>=0&&b>=0&&a<N&&b<N)s.add(b*N+a)}}
