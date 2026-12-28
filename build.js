@@ -12,6 +12,9 @@ export function pick(){SITES.villages=[];SITES.dungeons=[];LOOT.clear();if(St.st
  const e=[];for(let i=0;i<900;i++){const x=20+Math.floor(h3(i,3,9)*(W-40)),z=20+Math.floor(h3(i,4,9)*(W-40)),s=x<SX?1:-1,y=hm(x,z),d=Math.hypot(x-SX,z-SZ);if(d<24||y<SEA+3||y>40)continue;const L=y-Math.max(5,y-15);let lo=99;for(let u=0;u<L+33;u+=3)lo=Math.min(lo,hm(x+s*u,z));let f=0;for(let p=-4;p<5;p+=4)for(let q=-4;q<5;q+=4)f=Math.max(f,Math.abs(hm(x+p,z+q)-y));if(lo<SEA-1||f>3)continue;
   if(SITES.villages.some(v=>{for(let u=0;u<L+33;u+=4)if(Math.hypot(v.x-x-s*u,v.z-z)<27)return true}))continue;e.push([Math.abs(d-46)+f*6,x,z,y,s,L])}
  e.sort((p,q)=>p[0]-q[0]);for(const[,x,z,y,s,L]of e)if(SITES.dungeons.length<4&&SITES.dungeons.every(v=>Math.hypot(v.x-x,v.z-z)>50))SITES.dungeons.push({x,z,y,s,L})}
+// 地上の溶岩だまり（村・ダンジョン・最初の場所から離す）
+export function ponds(){SITES.ponds=[];for(let i=0;i<2500&&SITES.ponds.length<5;i++){const x=24+Math.floor(h3(i,5,9)*(W-48)),z=24+Math.floor(h3(i,6,9)*(W-48)),y=hm(x,z);if(y<SEA+2||y>36||Math.hypot(x-SX,z-SZ)<18||Math.hypot(x-SX,z-SZ)>90)continue;let f=0;for(let p=-4;p<5;p++)for(let q=-4;q<5;q++)f=Math.max(f,Math.abs(hm(x+p,z+q)-y));if(f>2||SITES.villages.some(v=>Math.hypot(v.x-x,v.z-z)<27)||SITES.dungeons.some(v=>{for(let u=-4;u<48;u+=4)if(Math.hypot(v.x+v.s*u-x,v.z-z)<13)return true})||SITES.ponds.some(v=>Math.hypot(v.x-x,v.z-z)<35))continue;
+  for(let p=-4;p<5;p++)for(let q=-4;q<5;q++){const r=Math.hypot(p,q)+(h3(x+p,3,z+q)-.5);if(r>4.3)continue;for(let k=1;k<9;k++)put(x+p,y+k,z+q,0);put(x+p,y,z+q,r<3?B.LAVA:B.STONE);put(x+p,y-1,z+q,r<2.2?B.LAVA:B.STONE);put(x+p,y-2,z+q,B.STONE);if(hm(x+p,z+q)<y)put(x+p,y,z+q,r<3?B.LAVA:B.STONE)}SITES.ponds.push({x,z,y})}}
 export const taken=(x,z)=>SITES.villages.some(v=>Math.hypot(v.x-x,v.z-z)<20)||SITES.dungeons.some(v=>Math.hypot(v.x-x,v.z-z)<8);
 export function build(){for(const v of SITES.villages)village(v);for(const d of SITES.dungeons)dungeon(d)}
 function house(x,z,w,d,y,s,k){ // s: 入口の向き（+1で手前、-1で奥）
@@ -44,5 +47,5 @@ function dungeon(o){const{x,z,y,s,L}=o,f=y-L,X=u=>x+s*u,box=[],P=(u,q,w,b,l)=>pu
  for(const u of[Math.round(L*.45)])P(u,y-u+1,1,B.TORCH);P(a+1,f+1,-1,B.TORCH);P(a+5,f+1,1,B.TORCH);
  const m=b+5;P(m,f+1,0,B.SPAWN);for(const[i,k]of[[-3,-3],[-3,3],[3,-3],[3,3]])for(let q=1;q<6;q++)P(m+i,f+q,k,q<5?B.BRICK:B.MOSSY);
  const ch=St.stage>=17;if(ch){P(m,f+1,-5,B.CHEST,'d0');P(m,f+1,5,B.CHEST,'d0')}
- for(const[i,k]of[[0,-3],[0,3],[6,-3],[6,3]]){P(d+i,f+1,k,B.BRICK);P(d+i,f+2,k,B.LAMP)}for(let i=2;i<5;i++)for(let k=-1;k<2;k++)P(d+i,f+1,k,B.BRICK);if(ch)P(d+3,f+2,0,B.CHEST,'d1');
+ for(const[i,k]of[[0,-3],[0,3],[6,-3],[6,3]]){P(d+i,f+1,k,B.BRICK);P(d+i,f+2,k,B.LAMP)}for(let i=2;i<5;i++)for(let k=-1;k<2;k++)P(d+i,f+1,k,B.BRICK);if(ch)P(d+3,f+2,0,B.CHEST,'d1');if(St.stage>=20&&St.gen>=2){P(d+6,f+1,0,B.BRICK);P(d+6,f+2,0,B.CORE);o.core=[X(d+6),f+2,z]}
  o.f=f;o.room=[X(m),f+1,z];o.gold=[X(d+3),f+2,z];o.a=a;o.d=d}

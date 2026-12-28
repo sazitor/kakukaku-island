@@ -1,7 +1,8 @@
 // 地形・光・メッシュ
-import{pick,build,taken}from'./build.js';
+import{pick,build,taken,ponds}from'./build.js';
+import{genNether}from'./nether.js';
 export const W=256,H=60,SEA=20,C=16,N=W/C;
-export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42,CHEST:43,ROOF:44,MOSSY:45,SPAWN:46};
+export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42,CHEST:43,ROOF:44,MOSSY:45,SPAWN:46,LAVA:47,OBS:48,CORE:49,PORTAL:50,ASH:51,SCORCH:52,GLOWC:53,EMBER:54,SHROOM:55,BREW:56,SMITH:57,KING:58};
 // tex: [上,横,下] / hard: 素手で壊す秒数 / k: 形
 const def=(name,tex,hard,o={})=>({name,tex:Array.isArray(tex)?tex:[tex,tex,tex],hard,k:'cube',solid:true,op:16,glow:0,...o});
 export const BL=[];
@@ -12,7 +13,9 @@ BL[8]=def('木材',9,.8,{ax:1});BL[9]=def('石炭の石',10,1.4,{pick:1,drop:101
 BL[11]=def('クリスタルの石',12,2.2,{pick:3,drop:103,glow:5});BL[12]=def('たいまつ',13,.05,{k:'torch',solid:false,op:0,glow:14});
 BL[13]=def('爆弾',[15,14,15],.3);BL[14]=def('石レンガ',16,1.2,{pick:1});BL[15]=def('ガラス',17,.3,{op:0,k:'glass'});
 BL[16]=def('底の岩',18,1e9);BL[17]=def('雪',[19,20,3],.5,{sh:1});BL[18]=def('花',21,.02,{k:'cross',solid:false,op:0});
-BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('クリスタルランプ',23,.5,{glow:15});BL[22]=def('丸石',25,1.2,{pick:1});BL[23]=def('作業台',[26,27,9],.9,{ax:1});BL[24]=def('かまど',[3,28,3],1.4,{pick:1});BL[25]=def('砂利',29,.5,{sh:1});BL[26]=def('大爆弾',[31,30,31],.4);BL[27]=def('畑',[32,2,2],.5,{sh:1,drop:2});BL[28]=def('しめった畑',[33,2,2],.5,{sh:1,drop:2});BL[42]=def('干し草',[44,43,44],.4);BL[29]={...BL[0]};BL[43]=def('宝箱',[46,45,9],.7,{ax:1});BL[44]=def('赤い瓦',47,.8,{pick:1});BL[45]=def('苔むした丸石',48,1.2,{pick:1});BL[46]=def('湧き出る檻',49,2.5,{pick:1,drop:0,op:1,k:'glass',glow:3});
+BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('クリスタルランプ',23,.5,{glow:15});BL[22]=def('丸石',25,1.2,{pick:1});BL[23]=def('作業台',[26,27,9],.9,{ax:1});BL[24]=def('かまど',[3,28,3],1.4,{pick:1});BL[25]=def('砂利',29,.5,{sh:1});BL[26]=def('大爆弾',[31,30,31],.4);BL[27]=def('畑',[32,2,2],.5,{sh:1,drop:2});BL[28]=def('しめった畑',[33,2,2],.5,{sh:1,drop:2});BL[42]=def('干し草',[44,43,44],.4);BL[29]={...BL[0]};BL[47]=def('溶岩',50,9,{k:'water',solid:false,op:2,glow:15});BL[48]=def('黒曜石',51,7,{pick:4});BL[49]=def('灼熱のコア',52,1.5,{glow:13});BL[50]=def('灼熱の門',53,1e9,{k:'glass',solid:false,op:0,glow:12,drop:0});
+BL[51]=def('灼岩',54,.7,{pick:1});BL[52]=def('焦げレンガ',55,1.6,{pick:1});BL[53]=def('灯晶',56,.5,{glow:15});BL[54]=def('炎鋼石',57,3.5,{pick:4});BL[55]=def('熱ダケ',58,.02,{k:'cross',solid:false,op:0,glow:4});BL[56]=def('醸造台',[60,59,51],1,{pick:1,glow:6});BL[57]=def('鍛冶台',[62,61,9],1,{ax:1});BL[58]=def('王の冠',[64,63,54],1.5,{glow:9});
+BL[43]=def('宝箱',[46,45,9],.7,{ax:1});BL[44]=def('赤い瓦',47,.8,{pick:1});BL[45]=def('苔むした丸石',48,1.2,{pick:1});BL[46]=def('湧き出る檻',49,2.5,{pick:1,drop:0,op:1,k:'glass',glow:3});
 for(let i=0;i<12;i++)BL[30+i]=def(['小麦','ニンジン','ジャガイモ'][i>>2],i<4?34+i:i<11?38+(i&3):42,.02,{k:'crop',solid:false,op:0,drop:0});
 BL[21]=def('桃色の葉',24,.2,{op:1,k:'leaf',drop:0});
 
@@ -20,14 +23,14 @@ export const thin=b=>{const k=BL[b].k;return k==='cross'||k==='torch'||k==='crop
 export const Wl=new Uint8Array(W*W*H),V=new Uint8Array(W*W*H),Ls=new Uint8Array(W*W*H),Lb=new Uint8Array(W*W*H);
 export const id=(x,y,z)=>(y*W+z)*W+x;
 export const inW=(x,y,z)=>x>=0&&z>=0&&y>=0&&x<W&&z<W&&y<H;
-export const St={stage:9,seed:7,old:false};export const HM=new Int16Array(W*W);
-export function get(x,y,z){if(inW(x,y,z))return V[id(x,y,z)];return St.stage>1&&y<=SEA&&y>=0?B.WATER:0}
+export const St={stage:9,seed:7,old:false,dim:0,gen:3};export const HM=new Int16Array(W*W);
+export function get(x,y,z){if(inW(x,y,z))return V[id(x,y,z)];if(St.dim)return B.ASH;return St.stage>1&&y<=SEA&&y>=0?B.WATER:0}
 export const solid=(x,y,z)=>{if((x<0||z<0||x>=W||z>=W)&&St.stage>1)return true;return BL[get(x,y,z)].solid};
 
 // ---- ノイズ
 export const h3=(x,y,z)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(z,1274126177)^Math.imul(St.seed,1440662683);h=Math.imul(h^h>>>13,1274126177);h=Math.imul(h^h>>>15,2246822519);return((h^h>>>16)>>>0)/4294967296};
 const sm=t=>t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
-function n3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=sm(x-X),v=sm(y-Y),w=sm(z-Z);
+export function n3(x,y,z){const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=sm(x-X),v=sm(y-Y),w=sm(z-Z);
  const f=(j,k)=>mix(h3(X,Y+j,Z+k),h3(X+1,Y+j,Z+k),u);return mix(mix(f(0,0),f(1,0),v),mix(f(0,1),f(1,1),v),w)*2-1}
 const n2=(x,z,s=0)=>n3(x,s+.5,z);
 const fbm=(x,z,s)=>{let a=1,r=0,t=0;for(let i=0;i<4;i++){r+=a*n2(x,z,s+i*9);t+=a;a*=.5;x*=2.03;z*=2.03}return r/t};
@@ -42,6 +45,7 @@ function rawH(x,z){const o=St.old?64:0,R=St.old?64:W/2;x-=o;z-=o;
  const cen=sm(Math.min(1,Math.max(0,(Math.hypot(x-R,z-R-12)-9)/18)));
  return Math.min(H-9,Math.round(SEA-9+mask*(13+fbm(x*.04,z*.04,11)*4.5+mt*cen)))}
 export function generate(){
+ if(St.dim){genNether();return}
  V.fill(0);Wl.fill(0);const s=St.stage,hs=HM,O=St.old?64:0,CZ=W/2+12;for(let z=0;z<W;z++)for(let x=0;x<W;x++)hs[z*W+x]=rawH(x,z);pick();
  for(let z=0;z<W;z++)for(let x=0;x<W;x++){
   const h=hs[z*W+x];if(h<0)continue;const ox=x-O,oz=z-O;
@@ -54,7 +58,7 @@ export function generate(){
     else if(b===B.STONE){const q=h3(ox>>1,(y>>1)+500,oz>>1),r=h3(ox,y+900,oz);
      if(h3(ox>>2,(y>>2)+1500,oz>>2)<.018)b=B.GRAVEL;else if(q<.03&&r<.75)b=B.COAL;else if(q>.978&&y<32&&r<.7)b=B.IRON;else if(q>.03&&q<.043&&y<16&&r<.7)b=B.CRYS}}
    V[id(x,y,z)]=b}}
- build();
+ build();if(s>=19&&!St.old&&St.gen>=3){for(let i=W*W;i<W*W*8;i++)if(!V[i])V[i]=B.LAVA;ponds()}
  if(s>=3)for(let z=O+3;z<W-O-3;z++)for(let x=O+3;x<W-O-3;x++){const h=hs[z*W+x];if(V[id(x,h,z)]!==B.GRASS)continue;
   const r=h3(x-O,7777,z-O),dens=.012+.03*Math.max(0,n2((x-O)*.05,(z-O)*.05,90)),mid=Math.hypot(x-W/2,z-CZ)<4||taken(x,z);
   if(!mid&&r<dens&&V[id(x-1,h+1,z)]!==B.LOG&&V[id(x,h+1,z-1)]!==B.LOG)tree(x,h+1,z,O);
@@ -87,8 +91,8 @@ export function relight(x0=-1e9,x1=W-1,z0=0,z1=W-1){
 export function touch(s,x,z){for(const i of[-1,1])for(const k of[-1,1]){const a=(x+i)>>4,b=(z+k)>>4;if(a>=0&&b>=0&&a<N&&b<N)s.add(b*N+a)}}
 
 // 水面の高さ：0=水源 1〜7=流れ 9=落ちている水
-export const wh=(x,y,z)=>{const l=inW(x,y,z)?Wl[id(x,y,z)]:0;return get(x,y+1,z)===5?1:l===0||l===9?.86:.86*(8-l)/8+.03};
-function wc(x,y,z){let s=0,n=0;for(let i=-1;i<1;i++)for(let k=-1;k<1;k++){const X=x+i,Z=z+k,b=get(X,y,Z);if(b===5){const h=wh(X,y,Z);if(h===1)return 1;const w=h>.85?10:1;s+=h*w;n+=w}else if(!BL[b].solid)n++}return n?s/n:.86}
+export const wh=(x,y,z,F=5)=>{const l=inW(x,y,z)?Wl[id(x,y,z)]:0;return get(x,y+1,z)===F?1:l===0||l===9?.86:.86*(8-l)/8+.03};
+function wc(x,y,z,F){let s=0,n=0;for(let i=-1;i<1;i++)for(let k=-1;k<1;k++){const X=x+i,Z=z+k,b=get(X,y,Z);if(b===F){const h=wh(X,y,Z,F);if(h===1)return 1;const w=h>.85?10:1;s+=h*w;n+=w}else if(!BL[b].solid)n++}return n?s/n:.86}
 // ---- メッシュ
 const F=[[[1,0,0],[[1,0,1],[1,0,0],[1,1,0],[1,1,1]],.84],[[-1,0,0],[[0,0,0],[0,0,1],[0,1,1],[0,1,0]],.74],
 [[0,1,0],[[0,1,1],[1,1,1],[1,1,0],[0,1,0]],1],[[0,-1,0],[[0,0,0],[1,0,0],[1,0,1],[0,0,1]],.52],
@@ -107,10 +111,10 @@ export function meshChunk(ci){const cx=ci%N*C,cz=(ci/N|0)*C,a=new Buf(),w=new Bu
      a.quad([[x+p[0]+j,y,z+p[1]+m],[x+q[0]+j,y,z+q[1]+m],[x+q[0]+j,y+.9,z+q[1]+m],[x+p[0]+j,y+.9,z+p[1]+m]],UV,d.tex[0],s,l,1)}
    else boxAt(a,x+.43,y,z+.43,.14,.66,.14,d.tex[0],s,l,[[.43,0],[.57,0],[.57,.66],[.43,.66]],[[.43,.52],[.57,.52],[.57,.66],[.43,.66]]);
    continue}
-  if(d.k==='water'){const top=get(x,y+1,z)!==5,hc=top?[wc(x,y,z),wc(x+1,y,z),wc(x,y,z+1),wc(x+1,y,z+1)]:[1,1,1,1];
-   for(let f=0;f<6;f++){const[n,cs]=F[f],o=get(x+n[0],y+n[1],z+n[2]);if(o===5||opaque(o)||(f===2&&!top))continue;
+  if(d.k==='water'){const top=get(x,y+1,z)!==b,Bf=b===5?w:a,hc=top?[wc(x,y,z,b),wc(x+1,y,z,b),wc(x,y,z+1,b),wc(x+1,y,z+1,b)]:[1,1,1,1];
+   for(let f=0;f<6;f++){const[n,cs]=F[f],o=get(x+n[0],y+n[1],z+n[2]);if(o===b||opaque(o)||(f===2&&!top))continue;
     if(f!==2&&(x+n[0]<0||z+n[2]<0||x+n[0]>=W||z+n[2]>=W))continue;
-    w.quad(cs.map(c=>[x+c[0],y+(c[1]?hc[c[0]+c[2]*2]:0),z+c[2]]),UV,5,lt(Ls,x,y+1,z),lt(Lb,x,y+1,z),f===2?1:.8)}continue}
+    Bf.quad(cs.map(c=>[x+c[0],y+(c[1]?hc[c[0]+c[2]*2]:0),z+c[2]]),UV,d.tex[0],lt(Ls,x,y+1,z),lt(Lb,x,y+1,z),f===2?1:.8)}continue}
   for(let f=0;f<6;f++){const[n,cs,sh]=F[f],X=x+n[0],Y=y+n[1],Z=z+n[2];if(Y<0)continue;const o=get(X,Y,Z);if(opaque(o)||(o===b&&d.k!=='cube'))continue;
    const S=[],L=[],A=[];const ax=n[0]?0:n[1]?1:2,t1=(ax+1)%3,t2=(ax+2)%3;
    for(const c of cs){const e1=[0,0,0],e2=[0,0,0];e1[t1]=c[t1]?1:-1;e2[t2]=c[t2]?1:-1;

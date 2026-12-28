@@ -59,3 +59,6 @@ export function update(dt,cam,day,solid){T+=dt;let n=0,m=0;const amb=.3+.7*day,k
  for(const l of lights)l.t+=dt;for(let i=lights.length;i--;)if(lights[i].t>=lights[i].l)lights.splice(i,1);
  const top=lights.map(l=>[l,l.i*Math.pow(1-l.t/l.l,1.5)]).sort((a,b)=>b[1]-a[1]);BO.forEach((v,i)=>{const t=top[i];t?v.set(t[0].x,t[0].y,t[0].z,t[1]):v.w=0});
  FX.kick*=Math.exp(-dt*5);FX.flash=Math.max(0,FX.flash-dt*2.6)}
+
+export const slam=(x,y,z)=>{ring(x,y,z,14.5,1.05,0,[1,.6,.25],1.3);light(x,y+2,z,1.5,.6);FX.kick=Math.min(9,FX.kick+4)};
+export const gate=(x,y,z)=>{flash(.5);ring(x,y,z,9,.7,1,[1,.6,.3],1.2);ring(x,y-1.2,z,14,.9,0,[1,.6,.3],1);light(x,y,z,3,1.6);for(let i=0;i<70;i++){const a=R()*6.283,e=rr(-.4,1.4),s=rr(4,17);add({t:'k',x,y,z,vx:Math.cos(a)*Math.cos(e)*s,vy:Math.sin(e)*s,vz:Math.sin(a)*Math.cos(e)*s,d:1.6,g:-6,l:rr(.5,1.3),s:rr(.07,.18)})}add({t:'g',x,y,z,vx:0,vy:0,vz:0,d:0,g:0,l:1.2,s:15,c:[1,.5,.2]})};
