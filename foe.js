@@ -9,6 +9,7 @@ export function init(ctx){C=ctx;M=()=>new THREE.MeshBasicMaterial({vertexColors:
  GEO.f=g([[-1.1,0,-1.1,2.2,1.7,2.2,'#e9d3d8'],[-.95,1.7,-.95,1.9,.25,1.9,'#f6e6ea'],[-1.12,.0,-1.12,2.24,.22,2.24,'#c99aa8'],[-.62,.75,1.1,.4,.16,.05,'#5b2a3b'],[.22,.75,1.1,.4,.16,.05,'#5b2a3b'],[-.25,.36,1.1,.5,.2,.05,'#8a2f45'],[-.62,.5,1.1,.12,.25,.04,'#ff8a5c'],[.5,.5,1.1,.12,.25,.04,'#ff8a5c']]);
  GEO.ft=g([[-.12,-.9,-.12,.24,.95,.24,'#d8b4bf']]);
  GEO.s=g([[-.22,-.22,-.22,.44,.44,.44,'#ffd45e'],[-.3,-.12,-.12,.6,.24,.24,'#ff7a2d'],[-.12,-.3,-.12,.24,.6,.24,'#ff7a2d']]);
+ GEO.v=g([[-.22,-.22,-.22,.44,.44,.44,'#7af3ff'],[-.3,-.12,-.12,.6,.24,.24,'#b79bff'],[-.12,-.3,-.12,.24,.6,.24,'#b79bff']]);
  GEO.a=g([[-.03,-.03,-.35,.06,.06,.6,'#a9713f'],[-.06,-.06,.25,.12,.12,.12,'#c3cad8'],[-.08,-.01,-.42,.16,.02,.14,'#fff6e6'],[-.01,-.08,-.42,.02,.16,.14,'#fff6e6']]);
  // 骨の射手「ホネユミ」
  GEO.kb=g([[-.05,.72,-.05,.1,.62,.1,'#d9ccb2'],[-.24,1.16,-.1,.48,.1,.2,'#efe6d2'],[-.21,1,-.1,.42,.07,.2,'#efe6d2'],[-.18,.86,-.09,.36,.07,.18,'#efe6d2'],[-.18,.68,-.1,.36,.1,.2,'#cfc3a8'],[-.3,1.24,-.16,.6,.12,.3,'#2f6f7d'],[-.24,.8,-.2,.12,.5,.1,'#7a4d3b']]);
@@ -27,17 +28,17 @@ export function make(k,x,y,z){const K=KIND[k],g=new THREE.Group(),m={k,g,p:new T
  if(k==='h')for(let i=0;i<6;i++){const r=mesh('hr');g.add(r);m.parts.push(r)}if(k==='f')for(let i=0;i<7;i++){const r=mesh('ft');r.position.set((i%3-1)*.7+(i>5?.3:0),0,((i/3|0)-1)*.7);g.add(r);m.parts.push(r)}
  if(k==='k'){m.a.geometry=GEO.kb;const at=(q,x,y,z)=>{const r=mesh(q);r.position.set(x,y,z);g.add(r);m.parts.push(r)};at('kd',0,1.36,0);at('kl',-.11,.7,0);at('kl',.11,.7,0);at('ka',-.28,1.18,0);at('ka',.28,1.18,0);at('kw',-.28,1.18,.6)}
  if(k==='B')for(let i=0;i<4;i++){const r=mesh('Bh');g.add(r);m.parts.push(r)}C.scene.add(g);g.position.copy(m.p);return m}
-export function shoot(p,v,o={}){const m=mesh(o.arrow?'a':'s');if(o.big)m.scale.setScalar(o.big);C.scene.add(m);shots.push({m,p:p.clone(),v,l:o.l||6,...o});m.position.copy(p)}
+export function shoot(p,v,o={}){const m=mesh(o.arrow?'a':o.g||'s');if(o.big)m.scale.setScalar(o.big);C.scene.add(m);shots.push({m,p:p.clone(),v,l:o.l||6,...o});m.position.copy(p)}
 export const clearShots=()=>{shots.forEach(s=>C.scene.remove(s.m));shots.length=0};
 const puff=(p,n,c,s=3,z=.1)=>{for(let i=0;i<n;i++)C.parts().push({p:[p.x+R(-.3,.3),p.y+R(-.3,.3),p.z+R(-.3,.3)],v:[R(-s,s),R(-s*.3,s*1.2),R(-s,s)],c:c[i%c.length],l:R(.3,.8),s:R(z*.6,z*1.5)})};
 const FIRE=[[1,.95,.6],[1,.6,.2],[.9,.25,.12]];
 export function shotTick(dt,mobs){for(let i=shots.length;i--;){const s=shots[i],P=C.P;if(!s)continue;s.l-=dt;if(s.arrow)s.v.y-=13*dt;const n=Math.ceil(s.v.length()*dt/.35)||1;let end=s.l<0,hitP=false;
   for(let q=0;q<n&&!end;q++){s.p.addScaledVector(s.v,dt/n);if(C.solid(Math.floor(s.p.x),Math.floor(s.p.y),Math.floor(s.p.z)))end='b';
-   else if(s.own){for(const m of mobs){const d=Math.hypot(m.p.x-s.p.x,m.p.y+(m.cy||.55)-s.p.y,m.p.z-s.p.z);if(d<(m.rr||.75)+.1){m.hp-=s.dmg;m.fl=.15;if(m.k!=='B'){m.v.x+=s.v.x*.12;m.v.z+=s.v.z*.12}C.snd('hit');end='m';break}}}
+   else if(s.own){for(const m of mobs){const d=Math.hypot(m.p.x-s.p.x,m.p.y+(m.cy||.55)-s.p.y,m.p.z-s.p.z);if(d<(m.rr||.75)+.1){m.hp-=s.dmg;m.fl=.15;if(m.k!=='B'&&m.k!=='D'){m.v.x+=s.v.x*.12;m.v.z+=s.v.z*.12}C.snd('hit');end='m';break}}}
    else if(Math.hypot(P.p.x-s.p.x,P.p.z-s.p.z)<.55+(s.big||1)*.15&&s.p.y>P.p.y-.2&&s.p.y<P.p.y+1.95){end='p';hitP=true}
    else{for(const f of C.folk())if(Math.hypot(f.p.x-s.p.x,f.p.z-s.p.z)<.5&&s.p.y>f.p.y-.1&&s.p.y<f.p.y+1.85){end='f';C.hurtFolk(f,s.dmg,s.p);break}}}
-  s.m.position.copy(s.p);s.m.lookAt(s.p.x+s.v.x,s.p.y+s.v.y,s.p.z+s.v.z);if(!s.arrow){s.m.rotation.z=s.l*9;if(Math.random()<dt*30)puff(s.p,1,FIRE,.6,.09*(s.big||1))}
-  if(end){C.scene.remove(s.m);shots.splice(i,1);if(s.boom&&end!==true)C.boom(Math.floor(s.p.x),Math.floor(s.p.y),Math.floor(s.p.z),2.3);else if(!s.arrow)puff(s.p,14,FIRE,3.4,.13);if(hitP)C.hurt(s.dmg,s.p,1)}}}
+  s.m.position.copy(s.p);s.m.lookAt(s.p.x+s.v.x,s.p.y+s.v.y,s.p.z+s.v.z);if(!s.arrow){s.m.rotation.z=s.l*9;if(Math.random()<dt*30)puff(s.p,1,s.c||FIRE,.6,.09*(s.big||1))}
+  if(end){C.scene.remove(s.m);shots.splice(i,1);if(s.boom&&end!==true)C.boom(Math.floor(s.p.x),Math.floor(s.p.y),Math.floor(s.p.z),2.3);else if(!s.arrow)puff(s.p,14,s.c||FIRE,3.4,.13);if(hitP)C.hurt(s.dmg,s.p,1)}}}
 const aim=(m,h,sp)=>{const P=C.P,a=new THREE.Vector3(m.p.x,m.p.y+h,m.p.z),d=new THREE.Vector3(P.p.x,P.p.y+1,P.p.z).sub(a);const l=d.length();return[a.addScaledVector(d,.9/l*(m.rr||1)),d.multiplyScalar(sp/l)]};
 export function tick(m,dt){const P=C.P,K=KIND[m.k],dx=P.p.x-m.p.x,dz=P.p.z-m.p.z,L=Math.hypot(dx,dz),dy=P.p.y-m.p.y,yaw=Math.atan2(dx,dz);m.fl-=dt;m.t+=dt;m.cd-=dt;
  if(m.k==='B')return boss(m,dt,L,yaw,dy);if(m.k==='k')return archer(m,dt,L);

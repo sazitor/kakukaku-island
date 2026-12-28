@@ -1,8 +1,9 @@
 // 地形・光・メッシュ
 import{pick,build,taken,ponds}from'./build.js';
 import{genNether}from'./nether.js';
+import{genVoid,altar}from'./void.js';
 export const W=256,H=60,SEA=20,C=16,N=W/C;
-export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42,CHEST:43,ROOF:44,MOSSY:45,SPAWN:46,LAVA:47,OBS:48,CORE:49,PORTAL:50,ASH:51,SCORCH:52,GLOWC:53,EMBER:54,SHROOM:55,BREW:56,SMITH:57,KING:58,BEDF:59,BEDH:63,WOOL:67};
+export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42,CHEST:43,ROOF:44,MOSSY:45,SPAWN:46,LAVA:47,OBS:48,CORE:49,PORTAL:50,ASH:51,SCORCH:52,GLOWC:53,EMBER:54,SHROOM:55,BREW:56,SMITH:57,KING:58,BEDF:59,BEDH:63,WOOL:67,FENCE:68,GATE:69,VROCK:73,SOCK:74,SOCKF:75,VGATE:76,STAR:77,TROPHY:78};
 // tex: [上,横,下] / hard: 素手で壊す秒数 / k: 形
 const def=(name,tex,hard,o={})=>({name,tex:Array.isArray(tex)?tex:[tex,tex,tex],hard,k:'cube',solid:true,op:16,glow:0,...o});
 export const BL=[];
@@ -18,6 +19,8 @@ BL[51]=def('灼岩',54,.7,{pick:1});BL[52]=def('焦げレンガ',55,1.6,{pick:1}
 BL[43]=def('宝箱',[46,45,9],.7,{ax:1});BL[44]=def('赤い瓦',47,.8,{pick:1});BL[45]=def('苔むした丸石',48,1.2,{pick:1});BL[46]=def('湧き出る檻',49,2.5,{pick:1,drop:0,op:1,k:'glass',glow:3});
 for(let i=0;i<12;i++)BL[30+i]=def(['小麦','ニンジン','ジャガイモ'][i>>2],i<4?34+i:i<11?38+(i&3):42,.02,{k:'crop',solid:false,op:0,drop:0});
 export const DIR=[[0,-1],[1,0],[0,1],[-1,0]],isBed=b=>b>=59&&b<67;for(let i=0;i<8;i++)BL[59+i]=def('ベッド',[i<4?65:66,65,9],.5,{k:'bed',op:0,drop:189});BL[67]=def('羊毛',66,.6);
+BL[68]=def('柵',9,.9,{ax:1,k:'fence',op:0});for(let i=0;i<4;i++)BL[69+i]=def('柵の門',9,.9,{ax:1,k:'fence',op:0,drop:69,solid:i<2});
+BL[73]=def('虚空岩',67,1,{pick:1});BL[74]=def('星の台座',[68,69,67],1e9,{drop:0});BL[75]=def('光る台座',[70,69,67],1e9,{drop:0,glow:9});BL[76]=def('虚空の門',71,1e9,{k:'glass',solid:false,op:0,glow:12,drop:0});BL[77]=def('星灯',72,.5,{glow:15});BL[78]=def('竜の星',73,1.5,{glow:11});
 BL[21]=def('桃色の葉',24,.2,{op:1,k:'leaf',drop:0});
 
 export const thin=b=>{const k=BL[b].k;return k==='cross'||k==='torch'||k==='crop'};
@@ -25,7 +28,7 @@ export const Wl=new Uint8Array(W*W*H),V=new Uint8Array(W*W*H),Ls=new Uint8Array(
 export const id=(x,y,z)=>(y*W+z)*W+x;
 export const inW=(x,y,z)=>x>=0&&z>=0&&y>=0&&x<W&&z<W&&y<H;
 export const St={stage:9,seed:7,old:false,dim:0,gen:4};export const HM=new Int16Array(W*W);
-export function get(x,y,z){if(inW(x,y,z))return V[id(x,y,z)];if(St.dim)return B.ASH;return St.stage>1&&y<=SEA&&y>=0?B.WATER:0}
+export function get(x,y,z){if(inW(x,y,z))return V[id(x,y,z)];if(St.dim)return St.dim===1?B.ASH:0;return St.stage>1&&y<=SEA&&y>=0?B.WATER:0}
 export const solid=(x,y,z)=>{if((x<0||z<0||x>=W||z>=W)&&St.stage>1)return true;return BL[get(x,y,z)].solid};
 
 // ---- ノイズ
@@ -46,7 +49,7 @@ function rawH(x,z){const o=St.old?64:0,R=St.old?64:W/2;x-=o;z-=o;
  const cen=sm(Math.min(1,Math.max(0,(Math.hypot(x-R,z-R-12)-9)/18)));
  return Math.min(H-9,Math.round(SEA-9+mask*(13+fbm(x*.04,z*.04,11)*4.5+mt*cen)))}
 export function generate(){
- if(St.dim){genNether();return}
+ if(St.dim){St.dim===2?genVoid():genNether();return}
  V.fill(0);Wl.fill(0);const s=St.stage,hs=HM,O=St.old?64:0,CZ=W/2+12;for(let z=0;z<W;z++)for(let x=0;x<W;x++)hs[z*W+x]=rawH(x,z);pick();
  for(let z=0;z<W;z++)for(let x=0;x<W;x++){
   const h=hs[z*W+x];if(h<0)continue;const ox=x-O,oz=z-O;
@@ -59,7 +62,7 @@ export function generate(){
     else if(b===B.STONE){const q=h3(ox>>1,(y>>1)+500,oz>>1),r=h3(ox,y+900,oz);
      if(h3(ox>>2,(y>>2)+1500,oz>>2)<.018)b=B.GRAVEL;else if(q<.03&&r<.75)b=B.COAL;else if(q>.978&&y<32&&r<.7)b=B.IRON;else if(q>.03&&q<.043&&y<16&&r<.7)b=B.CRYS}}
    V[id(x,y,z)]=b}}
- build();if(s>=19&&!St.old&&St.gen>=3){for(let i=W*W;i<W*W*8;i++)if(!V[i])V[i]=B.LAVA;ponds()}
+ build();if(!St.old)altar();if(s>=19&&!St.old&&St.gen>=3){for(let i=W*W;i<W*W*8;i++)if(!V[i])V[i]=B.LAVA;ponds()}
  if(s>=3)for(let z=O+3;z<W-O-3;z++)for(let x=O+3;x<W-O-3;x++){const h=hs[z*W+x];if(V[id(x,h,z)]!==B.GRASS)continue;
   const r=h3(x-O,7777,z-O),dens=.012+.03*Math.max(0,n2((x-O)*.05,(z-O)*.05,90)),mid=Math.hypot(x-W/2,z-CZ)<4||taken(x,z);
   if(!mid&&r<dens&&V[id(x-1,h+1,z)]!==B.LOG&&V[id(x,h+1,z-1)]!==B.LOG)tree(x,h+1,z,O);
@@ -114,9 +117,11 @@ export function meshChunk(ci){const cx=ci%N*C,cz=(ci/N|0)*C,a=new Buf(),w=new Bu
    continue}
   if(b===50){const g=q=>q===50||q===48,U=g(get(x,y+1,z))&&g(get(x,y-1,z)),ax=U&&g(get(x-1,y,z))&&g(get(x+1,y,z))?0:U&&g(get(x,y,z-1))&&g(get(x,y,z+1))?2:-1; // うすい膜
    if(ax>=0){for(const f of ax?[0,1]:[4,5])a.quad(F[f][1].map(c=>ax?[x+(c[0]?.62:.38),y+c[1],z+c[2]]:[x+c[0],y+c[1],z+(c[2]?.62:.38)]),UV,d.tex[0]??53,15,15,1);continue}}
+  if(b===76){for(const f of[2,3])a.quad(F[f][1].map(c=>[x+c[0],y+.72,z+c[2]]),UV,71,15,15,1);continue}
   if(d.k==='bed'){const s=lt(Ls,x,y+1,z),l=lt(Lb,x,y+1,z),hd=b>=63,[dx,dz]=DIR[(b-59)&3],e=hd?1:-1,X=dx*e,Z=dz*e;boxAt(a,x,y+.16,z,1,.16,1,9,s,l,UV,UV);boxAt(a,x+.03,y+.32,z+.03,.94,.24,.94,hd?66:65,s,l,UV,UV);
    for(const k of[-1,1]){const lx=X?(X>0?.84:0):(k>0?.84:0),lz=Z?(Z>0?.84:0):(k>0?.84:0);boxAt(a,x+lx,y,z+lz,.16,.16,.16,6,s,l,UV,UV)}
    if(hd){boxAt(a,x+.5+X*.2-(X?.2:.36),y+.56,z+.5+Z*.2-(Z?.2:.36),X?.4:.72,.1,Z?.4:.72,66,s,l,UV,UV);boxAt(a,x+(X>0?.9:0),y+.16,z+(Z>0?.9:0),X?.1:1,.72,Z?.1:1,9,s,l,UV,UV)}continue}
+  if(d.k==='fence'){const s=lt(Ls,x,y,z),l=lt(Lb,x,y,z),j=(X,Z)=>{const q=get(X,y,Z);return BL[q].k==='fence'||opaque(q)};for(const e of fenceB(b,[j(x+1,z),j(x-1,z),j(x,z+1),j(x,z-1)]))boxAt(a,x+e[0],y+e[1],z+e[2],e[3],e[4],e[5],9,s,l,[[0,0],[Math.max(e[3],e[5]),0],[Math.max(e[3],e[5]),e[4]],[0,e[4]]],[[0,0],[e[3],0],[e[3],e[5]],[0,e[5]]]);continue}
   if(d.k==='water'){const top=get(x,y+1,z)!==b,Bf=b===5?w:a,hc=top?[wc(x,y,z,b),wc(x+1,y,z,b),wc(x,y,z+1,b),wc(x+1,y,z+1,b)]:[1,1,1,1];
    for(let f=0;f<6;f++){const[n,cs]=F[f],o=get(x+n[0],y+n[1],z+n[2]);if(o===b||opaque(o)||(f===2&&!top))continue;
     if(f!==2&&(x+n[0]<0||z+n[2]<0||x+n[0]>=W||z+n[2]>=W))continue;
@@ -130,8 +135,12 @@ export function meshChunk(ci){const cx=ci%N*C,cz=(ci/N|0)*C,a=new Buf(),w=new Bu
     S.push(s/k);L.push(l/k);A.push(sh*[1,.8,.64,.5][o1&&o2?3:o1+o2+o3])}
    a.quad(cs.map(c=>[x+c[0],y+c[1],z+c[2]]),UV,d.tex[f===2?0:f===3?2:1],S,L,A,A[0]+A[2]<A[1]+A[3])}}
  return[a,w]}
+// 柵の部品。68=柵 69/70=閉じた門（x向き/z向き） 71/72=開いた門
+export function fenceB(b,n){if(b===68){const o=[[.375,0,.375,.25,1,.25]],[E,W2,S2,N2]=n;for(const y of[.38,.72]){if(E)o.push([.625,y,.44,.375,.15,.12]);if(W2)o.push([0,y,.44,.375,.15,.12]);if(S2)o.push([.44,y,.625,.12,.15,.375]);if(N2)o.push([.44,y,0,.12,.15,.375])}return o}
+ const z=(b-69)&1,op=b>70,o=[[0,.3,.42,.14,.7,.16],[.86,.3,.42,.14,.7,.16]];if(!op)for(const y of[.4,.74])o.push([.14,y,.45,.72,.14,.1]);if(!op)o.push([.44,.5,.45,.12,.28,.1]);else for(const y of[.4,.74])for(const x of[.02,.88])o.push([x,y,.58,.1,.14,.42]);return z?o.map(([a,y,c,w,h,d])=>[c,y,a,d,h,w]):o}
 function boxAt(a,x,y,z,w,h,d,layer,s,l,uvS,uvT){for(let f=0;f<6;f++){const[,cs,sh]=F[f];a.quad(cs.map(c=>[x+c[0]*w,y+c[1]*h,z+c[2]*d]),f===2||f===3?uvT:uvS,layer,s,l,sh)}}
 export function cubeBuf(b,size=1){const a=new Buf(),t=BL[b].tex;if(BL[b].k==='cross')for(const r of[0,1])a.quad([[-size/2,-size/2,0],[size/2,-size/2,0],[size/2,size/2,0],[-size/2,size/2,0]].map(p=>r?[-p[0],p[1],0]:p),UV,t[0],15,0,1);
  else if(BL[b].k==='torch')boxAt(a,-.07*size,-.33*size,-.07*size,.14*size,.66*size,.14*size,t[0],15,0,[[.43,0],[.57,0],[.57,.66],[.43,.66]],[[.43,.52],[.57,.52],[.57,.66],[.43,.66]]);
+ else if(BL[b].k==='fence')for(const e of fenceB(b,[1,1,0,0]))boxAt(a,(e[0]-.5)*size,(e[1]-.5)*size,(e[2]-.5)*size,e[3]*size,e[4]*size,e[5]*size,9,15,0,UV,UV);
  else for(let f=0;f<6;f++)a.quad(F[f][1].map(c=>c.map(v=>(v-.5)*size)),UV,t[f===2?0:f===3?2:1],15,0,F[f][2]);return a}
 export {Buf,F};

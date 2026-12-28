@@ -37,6 +37,8 @@ function house(x,z,w,d,y,s,k){ // s: 入口の向き（+1で手前、-1で奥）
  if(k===2)for(let q=1;q<9;q++)put(x+w-2,y+q+(q>1?0:0),z+(s>0?0:d-1),B.BRICK);
  for(let q=1;q<5;q++)put(x+m,y,z+dz+s*q,B.GRAVEL)}
 function village(v){const{x,z,y}=v;
+ // 地面の下の洞窟が、村の道に穴を開けないように埋める
+ for(let i=-18;i<=18;i++)for(let k=-15;k<=15;k++)for(let q=y-5;q<=y;q++)if(q<=hm(x+i,z+k)&&inW(x+i,q,z+k)&&!V[id(x+i,q,z+k)])put(x+i,q,z+k,q===hm(x+i,z+k)?B.GRASS:B.DIRT);
  for(let i=-17;i<=17;i++)for(let k=-1;k<=1;k++)if(h3(x+i,8,z+k)<.93)put(x+i,y,z+k,B.GRAVEL);for(let k=-6;k<=6;k++)for(let i=-1;i<=1;i++)put(x+i,y,z+k,B.GRAVEL);
  for(let i=-2;i<=2;i++)for(let k=-2;k<=2;k++){const e=Math.abs(i)===2||Math.abs(k)===2,c=Math.abs(i)===2&&Math.abs(k)===2;put(x+i,y,z+k,B.COBBLE);if(e)put(x+i,y+1,z+k,B.COBBLE);else{put(x+i,y,z+k,B.WATER);put(x+i,y-1,z+k,B.COBBLE)}if(c){put(x+i,y+2,z+k,B.LOG);put(x+i,y+3,z+k,B.LOG)}put(x+i,y+4,z+k,B.ROOF);if(!e)put(x+i,y+5,z+k,B.ROOF)}
  house(x-16,z-12,7,6,y,1,0);house(x-5,z-13,9,7,y,1,3);house(x+8,z-12,7,6,y,1,2);house(x-16,z+6,7,6,y,-1,1);house(x+8,z+6,7,6,y,-1,0);
