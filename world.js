@@ -2,7 +2,7 @@
 import{pick,build,taken,ponds}from'./build.js';
 import{genNether}from'./nether.js';
 export const W=256,H=60,SEA=20,C=16,N=W/C;
-export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42,CHEST:43,ROOF:44,MOSSY:45,SPAWN:46,LAVA:47,OBS:48,CORE:49,PORTAL:50,ASH:51,SCORCH:52,GLOWC:53,EMBER:54,SHROOM:55,BREW:56,SMITH:57,KING:58};
+export const B={AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAF:7,PLANK:8,COAL:9,IRON:10,CRYS:11,TORCH:12,BOMB:13,BRICK:14,GLASS:15,BED:16,SNOW:17,FLOWER:18,TALL:19,LAMP:20,PINK:21,COBBLE:22,TABLE:23,FURN:24,GRAVEL:25,MEGA:26,FARM:27,FARMW:28,WHEAT:30,CARROT:34,POTATO:38,HAY:42,CHEST:43,ROOF:44,MOSSY:45,SPAWN:46,LAVA:47,OBS:48,CORE:49,PORTAL:50,ASH:51,SCORCH:52,GLOWC:53,EMBER:54,SHROOM:55,BREW:56,SMITH:57,KING:58,BEDF:59,BEDH:63,WOOL:67};
 // tex: [上,横,下] / hard: 素手で壊す秒数 / k: 形
 const def=(name,tex,hard,o={})=>({name,tex:Array.isArray(tex)?tex:[tex,tex,tex],hard,k:'cube',solid:true,op:16,glow:0,...o});
 export const BL=[];
@@ -17,13 +17,14 @@ BL[19]=def('草むら',22,.02,{k:'cross',solid:false,op:0,drop:0});BL[20]=def('�
 BL[51]=def('灼岩',54,.7,{pick:1});BL[52]=def('焦げレンガ',55,1.6,{pick:1});BL[53]=def('灯晶',56,.5,{glow:15});BL[54]=def('炎鋼石',57,3.5,{pick:4});BL[55]=def('熱ダケ',58,.02,{k:'cross',solid:false,op:0,glow:4});BL[56]=def('醸造台',[60,59,51],1,{pick:1,glow:6});BL[57]=def('鍛冶台',[62,61,9],1,{ax:1});BL[58]=def('王の冠',[64,63,54],1.5,{glow:9});
 BL[43]=def('宝箱',[46,45,9],.7,{ax:1});BL[44]=def('赤い瓦',47,.8,{pick:1});BL[45]=def('苔むした丸石',48,1.2,{pick:1});BL[46]=def('湧き出る檻',49,2.5,{pick:1,drop:0,op:1,k:'glass',glow:3});
 for(let i=0;i<12;i++)BL[30+i]=def(['小麦','ニンジン','ジャガイモ'][i>>2],i<4?34+i:i<11?38+(i&3):42,.02,{k:'crop',solid:false,op:0,drop:0});
+export const DIR=[[0,-1],[1,0],[0,1],[-1,0]],isBed=b=>b>=59&&b<67;for(let i=0;i<8;i++)BL[59+i]=def('ベッド',[i<4?65:66,65,9],.5,{k:'bed',op:0,drop:189});BL[67]=def('羊毛',66,.6);
 BL[21]=def('桃色の葉',24,.2,{op:1,k:'leaf',drop:0});
 
 export const thin=b=>{const k=BL[b].k;return k==='cross'||k==='torch'||k==='crop'};
 export const Wl=new Uint8Array(W*W*H),V=new Uint8Array(W*W*H),Ls=new Uint8Array(W*W*H),Lb=new Uint8Array(W*W*H);
 export const id=(x,y,z)=>(y*W+z)*W+x;
 export const inW=(x,y,z)=>x>=0&&z>=0&&y>=0&&x<W&&z<W&&y<H;
-export const St={stage:9,seed:7,old:false,dim:0,gen:3};export const HM=new Int16Array(W*W);
+export const St={stage:9,seed:7,old:false,dim:0,gen:4};export const HM=new Int16Array(W*W);
 export function get(x,y,z){if(inW(x,y,z))return V[id(x,y,z)];if(St.dim)return B.ASH;return St.stage>1&&y<=SEA&&y>=0?B.WATER:0}
 export const solid=(x,y,z)=>{if((x<0||z<0||x>=W||z>=W)&&St.stage>1)return true;return BL[get(x,y,z)].solid};
 
@@ -113,6 +114,9 @@ export function meshChunk(ci){const cx=ci%N*C,cz=(ci/N|0)*C,a=new Buf(),w=new Bu
    continue}
   if(b===50){const g=q=>q===50||q===48,U=g(get(x,y+1,z))&&g(get(x,y-1,z)),ax=U&&g(get(x-1,y,z))&&g(get(x+1,y,z))?0:U&&g(get(x,y,z-1))&&g(get(x,y,z+1))?2:-1; // うすい膜
    if(ax>=0){for(const f of ax?[0,1]:[4,5])a.quad(F[f][1].map(c=>ax?[x+(c[0]?.62:.38),y+c[1],z+c[2]]:[x+c[0],y+c[1],z+(c[2]?.62:.38)]),UV,d.tex[0]??53,15,15,1);continue}}
+  if(d.k==='bed'){const s=lt(Ls,x,y+1,z),l=lt(Lb,x,y+1,z),hd=b>=63,[dx,dz]=DIR[(b-59)&3],e=hd?1:-1,X=dx*e,Z=dz*e;boxAt(a,x,y+.16,z,1,.16,1,9,s,l,UV,UV);boxAt(a,x+.03,y+.32,z+.03,.94,.24,.94,hd?66:65,s,l,UV,UV);
+   for(const k of[-1,1]){const lx=X?(X>0?.84:0):(k>0?.84:0),lz=Z?(Z>0?.84:0):(k>0?.84:0);boxAt(a,x+lx,y,z+lz,.16,.16,.16,6,s,l,UV,UV)}
+   if(hd){boxAt(a,x+.5+X*.2-(X?.2:.36),y+.56,z+.5+Z*.2-(Z?.2:.36),X?.4:.72,.1,Z?.4:.72,66,s,l,UV,UV);boxAt(a,x+(X>0?.9:0),y+.16,z+(Z>0?.9:0),X?.1:1,.72,Z?.1:1,9,s,l,UV,UV)}continue}
   if(d.k==='water'){const top=get(x,y+1,z)!==b,Bf=b===5?w:a,hc=top?[wc(x,y,z,b),wc(x+1,y,z,b),wc(x,y,z+1,b),wc(x+1,y,z+1,b)]:[1,1,1,1];
    for(let f=0;f<6;f++){const[n,cs]=F[f],o=get(x+n[0],y+n[1],z+n[2]);if(o===b||opaque(o)||(f===2&&!top))continue;
     if(f!==2&&(x+n[0]<0||z+n[2]<0||x+n[0]>=W||z+n[2]>=W))continue;

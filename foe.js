@@ -10,15 +10,22 @@ export function init(ctx){C=ctx;M=()=>new THREE.MeshBasicMaterial({vertexColors:
  GEO.ft=g([[-.12,-.9,-.12,.24,.95,.24,'#d8b4bf']]);
  GEO.s=g([[-.22,-.22,-.22,.44,.44,.44,'#ffd45e'],[-.3,-.12,-.12,.6,.24,.24,'#ff7a2d'],[-.12,-.3,-.12,.24,.6,.24,'#ff7a2d']]);
  GEO.a=g([[-.03,-.03,-.35,.06,.06,.6,'#a9713f'],[-.06,-.06,.25,.12,.12,.12,'#c3cad8'],[-.08,-.01,-.42,.16,.02,.14,'#fff6e6'],[-.01,-.08,-.42,.02,.16,.14,'#fff6e6']]);
+ // 骨の射手「ホネユミ」
+ GEO.kb=g([[-.05,.72,-.05,.1,.62,.1,'#d9ccb2'],[-.24,1.16,-.1,.48,.1,.2,'#efe6d2'],[-.21,1,-.1,.42,.07,.2,'#efe6d2'],[-.18,.86,-.09,.36,.07,.18,'#efe6d2'],[-.18,.68,-.1,.36,.1,.2,'#cfc3a8'],[-.3,1.24,-.16,.6,.12,.3,'#2f6f7d'],[-.24,.8,-.2,.12,.5,.1,'#7a4d3b']]);
+ GEO.kd=g([[-.23,0,-.22,.46,.42,.44,'#efe6d2'],[-.27,.26,-.26,.54,.22,.5,'#2f6f7d'],[-.27,.02,-.26,.54,.26,.14,'#2f6f7d'],[-.16,.16,.21,.12,.1,.03,'#1f2540'],[.04,.16,.21,.12,.1,.03,'#1f2540'],[-.12,.19,.23,.05,.05,.02,'#8ff5f8'],[.08,.19,.23,.05,.05,.02,'#8ff5f8'],[-.12,.04,.21,.24,.04,.03,'#9c8f74']]);
+ GEO.kl=g([[-.06,-.66,-.06,.12,.66,.12,'#e2d7bf'],[-.08,-.7,-.08,.16,.08,.22,'#cfc3a8']]);
+ GEO.ka=g([[-.055,-.06,-.055,.11,.12,.62,'#e2d7bf']]);
+ GEO.kw=g([[-.03,-.42,-.02,.06,.24,.06,'#a9713f'],[-.03,-.2,.05,.06,.4,.07,'#8a5a45'],[-.03,.18,-.02,.06,.24,.06,'#a9713f'],[-.01,-.4,-.04,.02,.8,.02,'#fff6e6']]);
  GEO.B=g([[-1.7,.7,-1.4,3.4,2.7,2.8,'#3a2c5e'],[-1.75,.7,-1.45,3.5,.45,2.9,'#ff7a2d'],[-1.6,3.4,-1.3,3.2,.35,2.6,'#ffc044'],[-1.6,3.75,-1.3,.5,.8,.5,'#ffd45e'],[1.1,3.75,-1.3,.5,.8,.5,'#ffd45e'],[-1.6,3.75,.8,.5,1,.5,'#ffd45e'],[1.1,3.75,.8,.5,1,.5,'#ffd45e'],[-.3,3.75,.8,.6,1.4,.5,'#ff8a3d'],
   [-1.15,2.1,1.4,.75,.7,.08,'#ffd84d'],[.4,2.1,1.4,.75,.7,.08,'#ffd84d'],[-.8,2.25,1.46,.3,.4,.06,'#a5301c'],[.5,2.25,1.46,.3,.4,.06,'#a5301c'],[-1.2,2.85,1.42,.9,.16,.1,'#1a1433'],[.3,2.85,1.42,.9,.16,.1,'#1a1433'],[-1,1.25,1.4,2,.45,.08,'#1a1020'],[-.8,1.5,1.46,.25,.22,.05,'#fff6e6'],[.55,1.5,1.46,.25,.22,.05,'#fff6e6'],[-.15,1.25,1.46,.3,.2,.05,'#fff6e6'],
   [-1.3,0,-1,.9,.75,.9,'#241c3c'],[.4,0,-1,.9,.75,.9,'#241c3c'],[-1.3,0,.2,.9,.75,.9,'#241c3c'],[.4,0,.2,.9,.75,.9,'#241c3c']]);
  GEO.Bh=g([[-.5,-.5,-.5,1,1,1,'#1f1830'],[-.52,-.15,-.52,1.04,.3,1.04,'#ff8424']])}
 const mesh=k=>new THREE.Mesh(GEO[k],M());
-export const KIND={m:{n:'マグマル',hp:12,rr:.95,cy:.7,d:3,r:.6,h:1.3},n:{hp:4,rr:.6,cy:.35,d:2,r:.3,h:.6},h:{n:'ヒノコ',hp:12,rr:.8,cy:.5,d:3,r:.35,h:1},f:{n:'フワボウ',hp:8,rr:1.7,cy:.9,d:0,r:1,h:1.8},B:{hp:240,rr:2.5,cy:2,d:4,r:1.6,h:4}};
+export const KIND={k:{n:'ホネユミ',hp:9,rr:.7,cy:.95,d:2,r:.3,h:1.7},m:{n:'マグマル',hp:12,rr:.95,cy:.7,d:3,r:.6,h:1.3},n:{hp:4,rr:.6,cy:.35,d:2,r:.3,h:.6},h:{n:'ヒノコ',hp:12,rr:.8,cy:.5,d:3,r:.35,h:1},f:{n:'フワボウ',hp:8,rr:1.7,cy:.9,d:0,r:1,h:1.8},B:{hp:240,rr:2.5,cy:2,d:4,r:1.6,h:4}};
 export function make(k,x,y,z){const K=KIND[k],g=new THREE.Group(),m={k,g,p:new THREE.Vector3(x,y,z),v:new THREE.Vector3(),hp:K.hp,mx:K.hp,fl:0,rr:K.rr,cy:K.cy,j:R(.3,1.2),t:R(0,6),cd:R(2,3.5),sq:0,ground:false,parts:[],lit:1};
- m.a=mesh(k==='n'?'m':k);g.add(m.a);if(k==='n')m.a.scale.setScalar(.55);if(k==='m')m.a.scale.setScalar(1.35);
+ m.a=mesh(k==='n'?'m':k==='k'?'kb':k);g.add(m.a);if(k==='n')m.a.scale.setScalar(.55);if(k==='m')m.a.scale.setScalar(1.35);
  if(k==='h')for(let i=0;i<6;i++){const r=mesh('hr');g.add(r);m.parts.push(r)}if(k==='f')for(let i=0;i<7;i++){const r=mesh('ft');r.position.set((i%3-1)*.7+(i>5?.3:0),0,((i/3|0)-1)*.7);g.add(r);m.parts.push(r)}
+ if(k==='k'){m.a.geometry=GEO.kb;const at=(q,x,y,z)=>{const r=mesh(q);r.position.set(x,y,z);g.add(r);m.parts.push(r)};at('kd',0,1.36,0);at('kl',-.11,.7,0);at('kl',.11,.7,0);at('ka',-.28,1.18,0);at('ka',.28,1.18,0);at('kw',-.28,1.18,.6)}
  if(k==='B')for(let i=0;i<4;i++){const r=mesh('Bh');g.add(r);m.parts.push(r)}C.scene.add(g);g.position.copy(m.p);return m}
 export function shoot(p,v,o={}){const m=mesh(o.arrow?'a':'s');if(o.big)m.scale.setScalar(o.big);C.scene.add(m);shots.push({m,p:p.clone(),v,l:o.l||6,...o});m.position.copy(p)}
 export const clearShots=()=>{shots.forEach(s=>C.scene.remove(s.m));shots.length=0};
@@ -27,12 +34,13 @@ const FIRE=[[1,.95,.6],[1,.6,.2],[.9,.25,.12]];
 export function shotTick(dt,mobs){for(let i=shots.length;i--;){const s=shots[i],P=C.P;if(!s)continue;s.l-=dt;if(s.arrow)s.v.y-=13*dt;const n=Math.ceil(s.v.length()*dt/.35)||1;let end=s.l<0,hitP=false;
   for(let q=0;q<n&&!end;q++){s.p.addScaledVector(s.v,dt/n);if(C.solid(Math.floor(s.p.x),Math.floor(s.p.y),Math.floor(s.p.z)))end='b';
    else if(s.own){for(const m of mobs){const d=Math.hypot(m.p.x-s.p.x,m.p.y+(m.cy||.55)-s.p.y,m.p.z-s.p.z);if(d<(m.rr||.75)+.1){m.hp-=s.dmg;m.fl=.15;if(m.k!=='B'){m.v.x+=s.v.x*.12;m.v.z+=s.v.z*.12}C.snd('hit');end='m';break}}}
-   else if(Math.hypot(P.p.x-s.p.x,P.p.z-s.p.z)<.55+(s.big||1)*.15&&s.p.y>P.p.y-.2&&s.p.y<P.p.y+1.95){end='p';hitP=true}}
+   else if(Math.hypot(P.p.x-s.p.x,P.p.z-s.p.z)<.55+(s.big||1)*.15&&s.p.y>P.p.y-.2&&s.p.y<P.p.y+1.95){end='p';hitP=true}
+   else{for(const f of C.folk())if(Math.hypot(f.p.x-s.p.x,f.p.z-s.p.z)<.5&&s.p.y>f.p.y-.1&&s.p.y<f.p.y+1.85){end='f';C.hurtFolk(f,s.dmg,s.p);break}}}
   s.m.position.copy(s.p);s.m.lookAt(s.p.x+s.v.x,s.p.y+s.v.y,s.p.z+s.v.z);if(!s.arrow){s.m.rotation.z=s.l*9;if(Math.random()<dt*30)puff(s.p,1,FIRE,.6,.09*(s.big||1))}
   if(end){C.scene.remove(s.m);shots.splice(i,1);if(s.boom&&end!==true)C.boom(Math.floor(s.p.x),Math.floor(s.p.y),Math.floor(s.p.z),2.3);else if(!s.arrow)puff(s.p,14,FIRE,3.4,.13);if(hitP)C.hurt(s.dmg,s.p,1)}}}
 const aim=(m,h,sp)=>{const P=C.P,a=new THREE.Vector3(m.p.x,m.p.y+h,m.p.z),d=new THREE.Vector3(P.p.x,P.p.y+1,P.p.z).sub(a);const l=d.length();return[a.addScaledVector(d,.9/l*(m.rr||1)),d.multiplyScalar(sp/l)]};
 export function tick(m,dt){const P=C.P,K=KIND[m.k],dx=P.p.x-m.p.x,dz=P.p.z-m.p.z,L=Math.hypot(dx,dz),dy=P.p.y-m.p.y,yaw=Math.atan2(dx,dz);m.fl-=dt;m.t+=dt;m.cd-=dt;
- if(m.k==='B')return boss(m,dt,L,yaw,dy);
+ if(m.k==='B')return boss(m,dt,L,yaw,dy);if(m.k==='k')return archer(m,dt,L);
  if(m.k==='m'||m.k==='n'){m.j-=dt;const was=m.ground;if(m.ground){m.v.x*=.78;m.v.z*=.78;if(m.j<0){m.j=R(.5,1);const a=L<28?yaw:R(0,6.3),s=m.k==='m'?5:5.6;m.v.set(Math.sin(a)*s,m.k==='m'?8.6:7.4,Math.cos(a)*s);m.g.rotation.y=a}}m.v.y-=21*dt;
   if(C.lavaAt(m.p.x,m.p.y+.2,m.p.z))m.v.y=Math.max(m.v.y,4);m.ground=C.move(m.p,m.v,K.r,K.h,dt);if(m.ground&&!was){m.sq=1;puff(m.p,5,FIRE,1.5,.09)}m.sq*=Math.exp(-dt*8);const s=m.ground?1-m.sq*.45:1.15;m.g.scale.set(2-s,s,2-s);if(L<K.r+.75&&Math.abs(dy)<1.7)C.hurt(K.d,m.p)}
  else if(m.k==='h'){m.g.rotation.y=yaw;const ty=P.p.y+1.6+Math.sin(m.t*1.3)*.7,f=L>9?1:L<6?-1:0;m.v.x+=(Math.sin(yaw)*f*3.2+Math.cos(yaw)*Math.sin(m.t*.6)*1.6-m.v.x)*dt*2;m.v.z+=(Math.cos(yaw)*f*3.2-Math.sin(yaw)*Math.sin(m.t*.6)*1.6-m.v.z)*dt*2;m.v.y+=((ty-m.p.y)*1.6-m.v.y)*dt*3;C.move(m.p,m.v,K.r,K.h,dt);
@@ -41,6 +49,15 @@ export function tick(m,dt){const P=C.P,K=KIND[m.k],dx=P.p.x-m.p.x,dz=P.p.z-m.p.z
  else{m.g.rotation.y+=Math.atan2(Math.sin(yaw-m.g.rotation.y),Math.cos(yaw-m.g.rotation.y))*dt*2;const ty=P.p.y+6+Math.sin(m.t*.5)*2,f=L>17?1:L<11?-1:0;m.v.x+=(Math.sin(yaw+.5)*f*2+Math.sin(m.t*.31)*1.2-m.v.x)*dt;m.v.z+=(Math.cos(yaw+.5)*f*2+Math.cos(m.t*.27)*1.2-m.v.z)*dt;m.v.y+=((ty-m.p.y)*.5-m.v.y)*dt;C.move(m.p,m.v,K.r,K.h,dt);
   m.parts.forEach((r,i)=>{r.rotation.x=Math.sin(m.t*1.6+i)*.28});const ch=m.cd<.7&&L<34;m.g.scale.setScalar(ch?1+(.7-m.cd)*.18:1);if(m.cd<0&&L<34){const[p,v]=aim(m,.6,8.5);shoot(p,v,{dmg:4,big:2,boom:1,l:7});C.snd('fire');m.cd=R(4,6)}}
  paint(m,K);if(m.hp<=0||m.p.y<1||L>64){if(m.hp<=0)die(m);C.scene.remove(m.g);return false}return true}
+const clear=(a,b)=>{const d=b.clone().sub(a),n=Math.ceil(d.length()/.4);for(let i=1;i<n;i++){const q=i/n;if(C.solid(Math.floor(a.x+d.x*q),Math.floor(a.y+d.y*q),Math.floor(a.z+d.z*q)))return false}return true};
+function archer(m,dt,PL){const f=C.tgt(m.p),T=f?f.p:C.P.p,dx=T.x-m.p.x,dz=T.z-m.p.z,L=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);m.g.rotation.y+=Math.atan2(Math.sin(yaw-m.g.rotation.y),Math.cos(yaw-m.g.rotation.y))*Math.min(1,dt*7);
+ const eye=new THREE.Vector3(m.p.x,m.p.y+1.25,m.p.z),to=new THREE.Vector3(T.x,T.y+1.05,T.z);if((m.lk=(m.lk||0)-dt)<0){m.lk=.25;m.see=L<20&&clear(eye,to)}
+ const near=L<26,fw=!near?0:!m.see||L>11?1:L<5?-1:0,sd=m.see&&L<14?Math.sin(m.t*.7)*.8:0,sp=2.5,wx=(Math.sin(yaw)*fw+Math.cos(yaw)*sd)*sp,wz=(Math.cos(yaw)*fw-Math.sin(yaw)*sd)*sp,k=m.ground?1-Math.exp(-dt*9):.03;m.v.x+=(wx-m.v.x)*k;m.v.z+=(wz-m.v.z)*k;m.v.y-=22*dt;const jx=wx,jz=wz;m.ground=C.move(m.p,m.v,.3,1.7,dt);if(m.p.block&&m.ground&&fw)m.v.y=7.6;
+ const w=Math.hypot(m.v.x,m.v.z);m.bob=(m.bob||0)+w*dt*3.4;const a=Math.sin(m.bob)*.6*Math.min(1,w/2),[hd,l1,l2,a1,a2,bw]=m.parts;l1.rotation.x=a;l2.rotation.x=-a;const dr=m.see&&m.cd<.8;a1.rotation.x=dr?0:.7;a2.rotation.x=dr?-.1:.9+a*.3;a1.rotation.y=dr?.25:0;a2.rotation.y=dr?-.55:0;bw.position.set(-.28+(dr?.15:0),dr?1.2:.78,dr?.6:.48);bw.rotation.x=dr?0:.7;hd.rotation.x=Math.max(-.6,Math.min(.6,-(T.y-m.p.y)*.08));
+ if(m.cd<0){if(m.see){const d=to.sub(eye),t=d.length()/19;const v=d.multiplyScalar(1/t);v.y+=6.5*t;v.x+=R(-.7,.7);v.z+=R(-.7,.7);shoot(eye.addScaledVector(v,.03),v,{arrow:1,dmg:KIND.k.d,l:4});C.snd('bow');m.cd=R(1.9,2.8)}else m.cd=.5}
+ if(C.sun(m.p)){m.hp-=dt*4;if(Math.random()<dt*14)puff({x:m.p.x,y:m.p.y+1,z:m.p.z},1,[[.9,.9,.85]],1,.1)}
+ m.g.position.copy(m.p);const b=C.lightAt({x:m.p.x,y:m.p.y+1,z:m.p.z})*.95+.1;for(const c of m.g.children)c.material.color.setRGB(m.fl>0?2:b,m.fl>0?1.3:b,m.fl>0?1.3:b);
+ if(m.hp<=0||m.p.y<1||PL>60){if(m.hp<=0){C.snd('die');puff({x:m.p.x,y:m.p.y+1,z:m.p.z},30,[[.94,.9,.82],[.8,.75,.65],[.3,.7,.78]],4,.13);const at=(i,n)=>{while(n-->0)C.drop(m.p.x,m.p.y+.6,m.p.z,i)};if(C.limited()){at(176,1+(Math.random()<.5));at(184,1+(Math.random()*3|0));if(Math.random()<.1)at(183,1)}}C.scene.remove(m.g);return false}return true}
 function paint(m){m.g.position.copy(m.p);const k=m.fl>0?1.9:m.k==='f'?.9:1.06;for(const c of m.g.children)c.material.color.setRGB(k,m.fl>0?1.3:k,m.fl>0?1.3:k)}
 function die(m){C.snd('die');puff({x:m.p.x,y:m.p.y+m.cy,z:m.p.z},34,m.k==='f'?[[.95,.85,.88],[1,.6,.4]]:FIRE,4.5,.16);const at=(i,n=1)=>{while(n-->0)C.drop(m.p.x,m.p.y+.5,m.p.z,i)};
  if(m.k==='m'){for(let i=0;i<3;i++){const q=make('n',m.p.x+R(-.5,.5),m.p.y+.3,m.p.z+R(-.5,.5));q.v.set(R(-3,3),5,R(-3,3));C.add(q)}at(202,1+(Math.random()<.5))}else if(m.k==='h')at(203,1+(Math.random()<.5));else if(m.k==='f'){at(204);at(106,1)}else if(Math.random()<.3)at(202)}
