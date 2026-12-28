@@ -111,6 +111,8 @@ export function meshChunk(ci){const cx=ci%N*C,cz=(ci/N|0)*C,a=new Buf(),w=new Bu
      a.quad([[x+p[0]+j,y,z+p[1]+m],[x+q[0]+j,y,z+q[1]+m],[x+q[0]+j,y+.9,z+q[1]+m],[x+p[0]+j,y+.9,z+p[1]+m]],UV,d.tex[0],s,l,1)}
    else boxAt(a,x+.43,y,z+.43,.14,.66,.14,d.tex[0],s,l,[[.43,0],[.57,0],[.57,.66],[.43,.66]],[[.43,.52],[.57,.52],[.57,.66],[.43,.66]]);
    continue}
+  if(b===50){const g=q=>q===50||q===48,U=g(get(x,y+1,z))&&g(get(x,y-1,z)),ax=U&&g(get(x-1,y,z))&&g(get(x+1,y,z))?0:U&&g(get(x,y,z-1))&&g(get(x,y,z+1))?2:-1; // うすい膜
+   if(ax>=0){for(const f of ax?[0,1]:[4,5])a.quad(F[f][1].map(c=>ax?[x+(c[0]?.62:.38),y+c[1],z+c[2]]:[x+c[0],y+c[1],z+(c[2]?.62:.38)]),UV,d.tex[0]??53,15,15,1);continue}}
   if(d.k==='water'){const top=get(x,y+1,z)!==b,Bf=b===5?w:a,hc=top?[wc(x,y,z,b),wc(x+1,y,z,b),wc(x,y,z+1,b),wc(x+1,y,z+1,b)]:[1,1,1,1];
    for(let f=0;f<6;f++){const[n,cs]=F[f],o=get(x+n[0],y+n[1],z+n[2]);if(o===b||opaque(o)||(f===2&&!top))continue;
     if(f!==2&&(x+n[0]<0||z+n[2]<0||x+n[0]>=W||z+n[2]>=W))continue;
