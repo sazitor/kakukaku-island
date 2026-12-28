@@ -409,6 +409,14 @@ cv.addEventListener('pointerdown',e=>{if(!play||panel)return;au();if(e.pointerTy
 cv.addEventListener('pointermove',e=>{if(document.pointerLockElement===cv){look(e.movementX*.0024,e.movementY*.0024);return}if(!tp||e.pointerId!==tp.i)return;const dx=e.clientX-tp.x,dy=e.clientY-tp.y;tp.x=e.clientX;tp.y=e.clientY;tp.mv+=Math.abs(dx)+Math.abs(dy);if(dig.on){[dig.nx,dig.ny]=nd(e)}if(tp.mv>6)look(dx*.0058*(dig.on?.5:1),dy*.0058*(dig.on?.5:1))});
 const up=e=>{if(document.pointerLockElement===cv){dig.on=false;return}if(!tp||e.pointerId!==tp.i)return;clearTimeout(tp.h);if(e.type==='pointerup'&&!dig.on&&tp.mv<12){const[x,y]=nd(e);use(ray(x,y))}dig.on=false;tp=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('contextmenu',e=>e.preventDefault());
 const look=(x,y)=>{P.yaw-=x;P.pit=clamp(P.pit-y,-1.55,1.55)};
+// 指2本やダブルタップで画面が拡大しないようにする
+{let lt=0,sx=0,sy=0,lx=0,ly=0;const no=e=>{if(e.cancelable)e.preventDefault()},O={passive:false};
+ for(const k of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(k,no,O);
+ document.addEventListener('touchstart',e=>{const q=e.changedTouches[0];sx=q.clientX;sy=q.clientY},{passive:true});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.target===cv)no(e)},O);
+ document.addEventListener('touchend',e=>{const q=e.changedTouches[0],g=e.target.closest?.('#c,#joy,#jump');if(g){no(e);lt=0;return}
+  const mv=Math.hypot(q.clientX-sx,q.clientY-sy)>12,n=e.timeStamp,dbl=!mv&&n-lt<450&&Math.hypot(q.clientX-lx,q.clientY-ly)<60;lt=mv?0:n;lx=q.clientX;ly=q.clientY;
+  if(dbl&&e.cancelable){e.preventDefault();e.target.click?.()}},O)}
 {const j=$('joy'),k=j.firstElementChild;let jid=null;const f=e=>{const r=j.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy.x=x;joy.y=y;k.style.transform=`translate(${x*40}px,${y*40}px)`};j.onpointerdown=e=>{jid=e.pointerId;j.setPointerCapture(jid);au();f(e)};j.onpointermove=e=>e.pointerId===jid&&f(e);j.onpointerup=j.onpointercancel=()=>{jid=null;joy.x=joy.y=0;k.style.transform=''}
  const b=$('jump');b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);jumpH=true};b.onpointerup=b.onpointercancel=()=>jumpH=false}
 addEventListener('keydown',e=>{if(!play)return;if((e.code==='F1'||e.code==='F3')&&S()>=29){e.preventDefault();if(!e.repeat)setPos(!posOn);return}if(e.code==='KeyE'&&!e.repeat){if(S()>=4||creative)open(!panel);return}if(e.code==='KeyM'&&!e.repeat){$('mapB').onclick();return}if(e.code==='KeyV'&&!e.repeat)view(!third);if(e.code==='Escape'&&panel)open(false);keys[e.code]=1;const n=+e.key;if(n>0&&n<10)sel(n-1);if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0;dig.on=false});
